@@ -8,7 +8,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "question")
@@ -21,41 +20,26 @@ public class Question {
     @Column(name = "course_id", nullable = false)
     private Long courseId;
 
-    @Column(name = "question_type", nullable = false, length = 64)
-    private String questionType;
+    @Column(nullable = false, length = 32)
+    private String type;
 
-    @Column(nullable = false)
-    private String content;
+    @Column(columnDefinition = "longtext", nullable = false)
+    private String stem;
 
-    @Column(name = "options_json")
-    private String optionsJson;
-
-    @Column
-    private String answer;
-
-    @Column
-    private String analysis;
-
-    @Column(nullable = false, precision = 10, scale = 2)
-    private BigDecimal difficulty;
+    @Column(nullable = false, length = 32)
+    private String difficulty;
 
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal score;
 
-    @Column(name = "chapter_id")
-    private Long chapterId;
+    @Column(precision = 5, scale = 2)
+    private BigDecimal discrimination;
 
     @Column(nullable = false, length = 32)
     private String status;
 
-    @Column(name = "usage_count", nullable = false)
-    private Integer usageCount;
-
-    @Column(name = "created_at", nullable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
+    @Column(name = "exposure_count", nullable = false)
+    private Integer exposureCount;
 
     protected Question() {
     }
@@ -76,51 +60,27 @@ public class Question {
         this.courseId = courseId;
     }
 
-    public String getQuestionType() {
-        return questionType;
+    public String getType() {
+        return type;
     }
 
-    public void setQuestionType(String questionType) {
-        this.questionType = questionType;
+    public void setType(String type) {
+        this.type = type;
     }
 
-    public String getContent() {
-        return content;
+    public String getStem() {
+        return stem;
     }
 
-    public void setContent(String content) {
-        this.content = content;
+    public void setStem(String stem) {
+        this.stem = stem;
     }
 
-    public String getOptionsJson() {
-        return optionsJson;
-    }
-
-    public void setOptionsJson(String optionsJson) {
-        this.optionsJson = optionsJson;
-    }
-
-    public String getAnswer() {
-        return answer;
-    }
-
-    public void setAnswer(String answer) {
-        this.answer = answer;
-    }
-
-    public String getAnalysis() {
-        return analysis;
-    }
-
-    public void setAnalysis(String analysis) {
-        this.analysis = analysis;
-    }
-
-    public BigDecimal getDifficulty() {
+    public String getDifficulty() {
         return difficulty;
     }
 
-    public void setDifficulty(BigDecimal difficulty) {
+    public void setDifficulty(String difficulty) {
         this.difficulty = difficulty;
     }
 
@@ -140,35 +100,19 @@ public class Question {
         this.status = status;
     }
 
-    public Long getChapterId() {
-        return chapterId;
+    public BigDecimal getDiscrimination() {
+        return discrimination;
     }
 
-    public void setChapterId(Long chapterId) {
-        this.chapterId = chapterId;
+    public void setDiscrimination(BigDecimal discrimination) {
+        this.discrimination = discrimination;
     }
 
-    public Integer getUsageCount() {
-        return usageCount;
+    public Integer getExposureCount() {
+        return exposureCount;
     }
 
-    public void setUsageCount(Integer usageCount) {
-        this.usageCount = usageCount;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
+    public void setExposureCount(Integer exposureCount) {
+        this.exposureCount = exposureCount;
     }
 }

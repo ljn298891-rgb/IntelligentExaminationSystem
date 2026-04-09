@@ -7,9 +7,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-
 @Entity
 @Table(name = "knowledge_point")
 public class KnowledgePoint {
@@ -21,26 +18,17 @@ public class KnowledgePoint {
     @Column(name = "course_id", nullable = false)
     private Long courseId;
 
-    @Column(name = "chapter_id")
-    private Long chapterId;
-
     @Column(name = "parent_id")
     private Long parentId;
 
-    @Column(name = "knowledge_name", nullable = false, length = 128)
-    private String knowledgeName;
+    @Column(nullable = false, length = 64)
+    private String code;
 
-    @Column(nullable = false, precision = 10, scale = 2)
-    private BigDecimal weight;
+    @Column(nullable = false, length = 128)
+    private String name;
 
-    @Column(length = 255)
-    private String description;
-
-    @Column(name = "created_at", nullable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
+    @Column(nullable = false)
+    private Integer level;
 
     protected KnowledgePoint() {
     }
@@ -69,51 +57,27 @@ public class KnowledgePoint {
         this.parentId = parentId;
     }
 
-    public Long getChapterId() {
-        return chapterId;
+    public String getCode() {
+        return code;
     }
 
-    public void setChapterId(Long chapterId) {
-        this.chapterId = chapterId;
+    public void setCode(String code) {
+        this.code = code;
     }
 
-    public String getKnowledgeName() {
-        return knowledgeName;
+    public String getName() {
+        return name;
     }
 
-    public void setKnowledgeName(String knowledgeName) {
-        this.knowledgeName = knowledgeName;
+    public void setName(String name) {
+        this.name = name;
     }
 
-    public BigDecimal getWeight() {
-        return weight;
+    public Integer getLevel() {
+        return level;
     }
 
-    public void setWeight(BigDecimal weight) {
-        this.weight = weight;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
+    public void setLevel(Integer level) {
+        this.level = level;
     }
 }

@@ -2,12 +2,32 @@ package com.example.intelligentexaminationsystem;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 @SpringBootTest
 class IntelligentExaminationSystemApplicationTests {
 
+    private static final String TEST_SCHEMA = "intelligent_exam_system_task2_smoke";
+
+    static {
+        TestMySqlSchema.recreateAndMigrate(TEST_SCHEMA);
+    }
+
     @Test
     void contextLoads() {
+    }
+
+    @DynamicPropertySource
+    static void registerDatasource(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", () -> "jdbc:mysql://localhost:3306/" + TEST_SCHEMA + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Singapore&characterEncoding=UTF-8");
+        registry.add("spring.datasource.username", () -> "root");
+        registry.add("spring.datasource.password", () -> "root_password");
+    }
+
+    @org.junit.jupiter.api.AfterAll
+    static void dropSchema() {
+        TestMySqlSchema.dropSchema(TEST_SCHEMA);
     }
 
 }

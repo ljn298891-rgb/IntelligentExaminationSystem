@@ -21,7 +21,7 @@ public class QuestionOption {
     @Column(name = "option_label", nullable = false, length = 16)
     private String optionLabel;
 
-    @Column(name = "option_content", nullable = false)
+    @Column(name = "option_content", columnDefinition = "longtext", nullable = false)
     private String optionContent;
 
     @Column(name = "is_correct", nullable = false)
