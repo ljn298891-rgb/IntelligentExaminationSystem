@@ -1,4 +1,4 @@
-CREATE TABLE `role` (
+CREATE TABLE IF NOT EXISTS `role` (
     `id` BIGINT NOT NULL AUTO_INCREMENT,
     `code` VARCHAR(64) NOT NULL,
     `name` VARCHAR(128) NOT NULL,
@@ -6,7 +6,7 @@ CREATE TABLE `role` (
     UNIQUE KEY `uk_role_code` (`code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE `user` (
+CREATE TABLE IF NOT EXISTS `user` (
     `id` BIGINT NOT NULL AUTO_INCREMENT,
     `username` VARCHAR(64) NOT NULL,
     `password_hash` VARCHAR(255) NOT NULL,
@@ -18,7 +18,7 @@ CREATE TABLE `user` (
     CONSTRAINT `fk_user_role_type` FOREIGN KEY (`role_type`) REFERENCES `role` (`code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE `course` (
+CREATE TABLE IF NOT EXISTS `course` (
     `id` BIGINT NOT NULL AUTO_INCREMENT,
     `name` VARCHAR(128) NOT NULL,
     `teacher_id` BIGINT NOT NULL,
@@ -27,7 +27,7 @@ CREATE TABLE `course` (
     CONSTRAINT `fk_course_teacher` FOREIGN KEY (`teacher_id`) REFERENCES `user` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE `knowledge_point` (
+CREATE TABLE IF NOT EXISTS `knowledge_point` (
     `id` BIGINT NOT NULL AUTO_INCREMENT,
     `course_id` BIGINT NOT NULL,
     `parent_id` BIGINT NULL,
@@ -42,7 +42,7 @@ CREATE TABLE `knowledge_point` (
     CONSTRAINT `fk_knowledge_point_parent` FOREIGN KEY (`parent_id`) REFERENCES `knowledge_point` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE `question` (
+CREATE TABLE IF NOT EXISTS `question` (
     `id` BIGINT NOT NULL AUTO_INCREMENT,
     `course_id` BIGINT NOT NULL,
     `type` VARCHAR(32) NOT NULL,
@@ -57,7 +57,7 @@ CREATE TABLE `question` (
     CONSTRAINT `fk_question_course` FOREIGN KEY (`course_id`) REFERENCES `course` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE `question_option` (
+CREATE TABLE IF NOT EXISTS `question_option` (
     `id` BIGINT NOT NULL AUTO_INCREMENT,
     `question_id` BIGINT NOT NULL,
     `option_label` VARCHAR(16) NOT NULL,
@@ -69,7 +69,7 @@ CREATE TABLE `question_option` (
     CONSTRAINT `fk_question_option_question` FOREIGN KEY (`question_id`) REFERENCES `question` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE `question_knowledge` (
+CREATE TABLE IF NOT EXISTS `question_knowledge` (
     `question_id` BIGINT NOT NULL,
     `knowledge_id` BIGINT NOT NULL,
     `weight` DECIMAL(5, 2) NOT NULL,
