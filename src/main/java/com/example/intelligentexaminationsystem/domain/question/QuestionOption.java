@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
 @Entity
@@ -25,7 +26,7 @@ public class QuestionOption {
     private String optionContent;
 
     @Column(name = "is_correct", nullable = false)
-    private Boolean correct;
+    private Boolean correct = Boolean.FALSE;
 
     protected QuestionOption() {
     }
@@ -68,5 +69,12 @@ public class QuestionOption {
 
     public void setCorrect(Boolean correct) {
         this.correct = correct;
+    }
+
+    @PrePersist
+    void applyDefaults() {
+        if (correct == null) {
+            correct = Boolean.FALSE;
+        }
     }
 }

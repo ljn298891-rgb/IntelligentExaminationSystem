@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
@@ -39,7 +40,7 @@ public class Question {
     private String status;
 
     @Column(name = "exposure_count", nullable = false)
-    private Integer exposureCount;
+    private Integer exposureCount = 0;
 
     protected Question() {
     }
@@ -114,5 +115,12 @@ public class Question {
 
     public void setExposureCount(Integer exposureCount) {
         this.exposureCount = exposureCount;
+    }
+
+    @PrePersist
+    void applyDefaults() {
+        if (exposureCount == null) {
+            exposureCount = 0;
+        }
     }
 }
