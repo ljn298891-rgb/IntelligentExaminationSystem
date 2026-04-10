@@ -15,12 +15,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -65,18 +63,25 @@ public class QuestionCandidateService {
     }
 
     private Map<Long, List<Long>> loadKnowledgeIdsByQuestionId(List<Question> questions) {
-        return questions.stream().collect(Collectors.toMap(
-                Question::getId,
-                question -> questionKnowledgeRepository.findByQuestionId(question.getId()).stream()
-                        .map(QuestionKnowledge::getKnowledgeId)
-                        .sorted()
-                        .toList()));
+        List<Long> questionIds = questions.stream()
+                .map(Question::getId)
+                .toList();
+        return questionKnowledgeRepository.findByQuestionIdIn(questionIds).stream()
+                .collect(Collectors.groupingBy(
+                        QuestionKnowledge::getQuestionId,
+                        Collectors.collectingAndThen(
+                                Collectors.mapping(QuestionKnowledge::getKnowledgeId, Collectors.toList()),
+                                knowledgeIds -> knowledgeIds.stream().sorted().toList())));
     }
 
     private boolean isEligible(Question question, List<RuleRequirement> rules, List<Long> knowledgeIds) {
+        if (!"ACTIVE".equals(question.getStatus())) {
+            return false;
+        }
         Set<Long> knowledgeSet = knowledgeIds == null ? Set.of() : Set.copyOf(knowledgeIds);
         return rules.stream().anyMatch(rule ->
                 rule.questionType().equals(question.getType())
+                        && question.getScore().compareTo(rule.scorePerQuestion()) == 0
                         && knowledgeSet.containsAll(rule.requiredKnowledgeIds()));
     }
 

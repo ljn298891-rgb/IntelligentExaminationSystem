@@ -10,6 +10,7 @@ import com.example.intelligentexaminationsystem.repository.paper.PaperTemplateRu
 import com.example.intelligentexaminationsystem.repository.question.QuestionKnowledgeRepository;
 import com.example.intelligentexaminationsystem.repository.question.QuestionRepository;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -19,6 +20,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -83,6 +85,26 @@ class PaperGenerationServiceTest {
                 new BigDecimal("0.10"));
         ineligibleType.setId(2L);
 
+        Question inactiveQuestion = Question.create(
+                7L,
+                "SINGLE_CHOICE",
+                "Q4",
+                "0.40",
+                "INACTIVE",
+                new BigDecimal("2.00"),
+                new BigDecimal("0.20"));
+        inactiveQuestion.setId(4L);
+
+        Question wrongScoreQuestion = Question.create(
+                7L,
+                "SINGLE_CHOICE",
+                "Q5",
+                "0.40",
+                "ACTIVE",
+                new BigDecimal("2.50"),
+                new BigDecimal("0.20"));
+        wrongScoreQuestion.setId(5L);
+
         Question eligibleMultiChoice = Question.create(
                 7L,
                 "MULTI_CHOICE",
@@ -94,13 +116,13 @@ class PaperGenerationServiceTest {
         eligibleMultiChoice.setId(3L);
 
         when(paperTemplateRuleRepository.findByTemplateId(101L)).thenReturn(List.of(singleChoiceRule, multiChoiceRule));
-        when(questionRepository.findByCourseId(7L)).thenReturn(List.of(eligibleSingleChoice, ineligibleType, eligibleMultiChoice));
-        when(questionKnowledgeRepository.findByQuestionId(1L)).thenReturn(List.of(
+        when(questionRepository.findByCourseId(7L)).thenReturn(List.of(eligibleSingleChoice, ineligibleType, inactiveQuestion, wrongScoreQuestion, eligibleMultiChoice));
+        when(questionKnowledgeRepository.findByQuestionIdIn(List.of(1L, 2L, 4L, 5L, 3L))).thenReturn(List.of(
                 QuestionKnowledge.create(1L, 11L, new BigDecimal("0.60")),
-                QuestionKnowledge.create(1L, 12L, new BigDecimal("0.40"))));
-        when(questionKnowledgeRepository.findByQuestionId(2L)).thenReturn(List.of(
-                QuestionKnowledge.create(2L, 11L, new BigDecimal("1.00"))));
-        when(questionKnowledgeRepository.findByQuestionId(3L)).thenReturn(List.of(
+                QuestionKnowledge.create(1L, 12L, new BigDecimal("0.40")),
+                QuestionKnowledge.create(2L, 11L, new BigDecimal("1.00")),
+                QuestionKnowledge.create(4L, 11L, new BigDecimal("1.00")),
+                QuestionKnowledge.create(5L, 11L, new BigDecimal("1.00")),
                 QuestionKnowledge.create(3L, 21L, new BigDecimal("1.00"))));
 
         PaperAssemblyPlan plan = questionCandidateService.buildPlan(template);
@@ -117,5 +139,7 @@ class PaperGenerationServiceTest {
             assertThat(candidate.exposureCount()).isZero();
             assertThat(candidate.knowledgeIds()).isNotEmpty();
         });
+
+        verify(questionKnowledgeRepository).findByQuestionIdIn(List.of(1L, 2L, 4L, 5L, 3L));
     }
 }
