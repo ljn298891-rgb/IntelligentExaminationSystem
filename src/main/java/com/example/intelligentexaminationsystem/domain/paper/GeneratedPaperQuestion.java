@@ -32,6 +32,18 @@ public class GeneratedPaperQuestion {
     protected GeneratedPaperQuestion() {
     }
 
+    public static GeneratedPaperQuestion create(Long generatedPaperId,
+                                                Long questionId,
+                                                Integer displayOrder,
+                                                BigDecimal score) {
+        GeneratedPaperQuestion generatedPaperQuestion = new GeneratedPaperQuestion();
+        generatedPaperQuestion.setGeneratedPaperId(generatedPaperId);
+        generatedPaperQuestion.setQuestionId(questionId);
+        generatedPaperQuestion.setDisplayOrder(displayOrder);
+        generatedPaperQuestion.setScore(score);
+        return generatedPaperQuestion;
+    }
+
     public Long getId() {
         return id;
     }

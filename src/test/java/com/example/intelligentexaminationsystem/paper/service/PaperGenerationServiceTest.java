@@ -1,25 +1,32 @@
 package com.example.intelligentexaminationsystem.paper.service;
 
+import com.example.intelligentexaminationsystem.domain.paper.GeneratedPaper;
+import com.example.intelligentexaminationsystem.domain.paper.GeneratedPaperQuestion;
+import com.example.intelligentexaminationsystem.domain.paper.PaperGenerationLog;
 import com.example.intelligentexaminationsystem.domain.paper.PaperTemplate;
-import com.example.intelligentexaminationsystem.domain.paper.PaperTemplateRule;
-import com.example.intelligentexaminationsystem.domain.question.Question;
-import com.example.intelligentexaminationsystem.domain.question.QuestionKnowledge;
+import com.example.intelligentexaminationsystem.paper.dto.GeneratePaperRequest;
+import com.example.intelligentexaminationsystem.paper.dto.GenerationSummaryResponse;
+import com.example.intelligentexaminationsystem.paper.model.CandidateQuestionView;
+import com.example.intelligentexaminationsystem.paper.model.FitnessBreakdown;
 import com.example.intelligentexaminationsystem.paper.model.PaperAssemblyPlan;
+import com.example.intelligentexaminationsystem.paper.model.PaperChromosome;
+import com.example.intelligentexaminationsystem.repository.paper.GeneratedPaperQuestionRepository;
+import com.example.intelligentexaminationsystem.repository.paper.GeneratedPaperRepository;
+import com.example.intelligentexaminationsystem.repository.paper.PaperGenerationLogRepository;
 import com.example.intelligentexaminationsystem.repository.paper.PaperTemplateRepository;
-import com.example.intelligentexaminationsystem.repository.paper.PaperTemplateRuleRepository;
-import com.example.intelligentexaminationsystem.repository.question.QuestionKnowledgeRepository;
-import com.example.intelligentexaminationsystem.repository.question.QuestionRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -30,19 +37,25 @@ class PaperGenerationServiceTest {
     private PaperTemplateRepository paperTemplateRepository;
 
     @Mock
-    private PaperTemplateRuleRepository paperTemplateRuleRepository;
-
-    @Mock
-    private QuestionRepository questionRepository;
-
-    @Mock
-    private QuestionKnowledgeRepository questionKnowledgeRepository;
-
-    @InjectMocks
     private QuestionCandidateService questionCandidateService;
 
+    @Mock
+    private GeneticPaperAssemblyService geneticPaperAssemblyService;
+
+    @Mock
+    private GeneratedPaperRepository generatedPaperRepository;
+
+    @Mock
+    private GeneratedPaperQuestionRepository generatedPaperQuestionRepository;
+
+    @Mock
+    private PaperGenerationLogRepository paperGenerationLogRepository;
+
+    @InjectMocks
+    private PaperGenerationService paperGenerationService;
+
     @Test
-    void shouldBuildAssemblyPlanWithEligibleCandidatesOnly() {
+    void shouldPersistGeneratedPaperQuestionsAndLog() {
         PaperTemplate template = PaperTemplate.create(
                 "Database Final Paper",
                 7L,
@@ -52,94 +65,75 @@ class PaperGenerationServiceTest {
                 "ACTIVE");
         template.setId(101L);
 
-        PaperTemplateRule singleChoiceRule = PaperTemplateRule.create(
+        PaperAssemblyPlan plan = new PaperAssemblyPlan(
                 101L,
-                "SINGLE_CHOICE",
-                1,
-                new BigDecimal("2.00"),
-                "[11,12]");
-        PaperTemplateRule multiChoiceRule = PaperTemplateRule.create(
-                101L,
-                "MULTI_CHOICE",
-                1,
-                new BigDecimal("3.00"),
-                "[21]");
-
-        Question eligibleSingleChoice = Question.create(
                 7L,
-                "SINGLE_CHOICE",
-                "Q1",
-                "0.40",
-                "ACTIVE",
-                new BigDecimal("2.00"),
-                new BigDecimal("0.20"));
-        eligibleSingleChoice.setId(1L);
+                new BigDecimal("0.60"),
+                new BigDecimal("100.00"),
+                120,
+                List.of(new PaperAssemblyPlan.RuleRequirement("SINGLE_CHOICE", 2, new BigDecimal("5.00"), List.of(11L))),
+                List.of(
+                        new CandidateQuestionView(10L, 7L, "SINGLE_CHOICE", new BigDecimal("5.00"), new BigDecimal("0.20"), new BigDecimal("0.60"), 0, List.of(11L)),
+                        new CandidateQuestionView(11L, 7L, "SINGLE_CHOICE", new BigDecimal("5.00"), new BigDecimal("0.25"), new BigDecimal("0.58"), 1, List.of(11L))));
 
-        Question ineligibleType = Question.create(
-                7L,
-                "TRUE_FALSE",
-                "Q2",
-                "0.50",
-                "ACTIVE",
-                new BigDecimal("1.00"),
-                new BigDecimal("0.10"));
-        ineligibleType.setId(2L);
+        PaperChromosome chromosome = new PaperChromosome(
+                List.of(10L, 11L),
+                new FitnessBreakdown(
+                        new BigDecimal("0.9234"),
+                        new BigDecimal("0.9000"),
+                        new BigDecimal("0.9000"),
+                        new BigDecimal("0.9000"),
+                        new BigDecimal("0.9000"),
+                        new BigDecimal("0.9000"),
+                        new BigDecimal("0.9000"),
+                        new BigDecimal("0.9000")),
+                3,
+                true);
 
-        Question inactiveQuestion = Question.create(
-                7L,
-                "SINGLE_CHOICE",
-                "Q4",
-                "0.40",
-                "INACTIVE",
-                new BigDecimal("2.00"),
-                new BigDecimal("0.20"));
-        inactiveQuestion.setId(4L);
-
-        Question wrongScoreQuestion = Question.create(
-                7L,
-                "SINGLE_CHOICE",
-                "Q5",
-                "0.40",
-                "ACTIVE",
-                new BigDecimal("2.50"),
-                new BigDecimal("0.20"));
-        wrongScoreQuestion.setId(5L);
-
-        Question eligibleMultiChoice = Question.create(
-                7L,
-                "MULTI_CHOICE",
-                "Q3",
-                "0.55",
-                "ACTIVE",
-                new BigDecimal("3.00"),
-                new BigDecimal("0.30"));
-        eligibleMultiChoice.setId(3L);
-
-        when(paperTemplateRuleRepository.findByTemplateId(101L)).thenReturn(List.of(singleChoiceRule, multiChoiceRule));
-        when(questionRepository.findByCourseId(7L)).thenReturn(List.of(eligibleSingleChoice, ineligibleType, inactiveQuestion, wrongScoreQuestion, eligibleMultiChoice));
-        when(questionKnowledgeRepository.findByQuestionIdIn(List.of(1L, 2L, 4L, 5L, 3L))).thenReturn(List.of(
-                QuestionKnowledge.create(1L, 11L, new BigDecimal("0.60")),
-                QuestionKnowledge.create(1L, 12L, new BigDecimal("0.40")),
-                QuestionKnowledge.create(2L, 11L, new BigDecimal("1.00")),
-                QuestionKnowledge.create(4L, 11L, new BigDecimal("1.00")),
-                QuestionKnowledge.create(5L, 11L, new BigDecimal("1.00")),
-                QuestionKnowledge.create(3L, 21L, new BigDecimal("1.00"))));
-
-        PaperAssemblyPlan plan = questionCandidateService.buildPlan(template);
-
-        assertThat(plan.templateId()).isEqualTo(101L);
-        assertThat(plan.courseId()).isEqualTo(7L);
-        assertThat(plan.rules()).hasSize(2);
-        assertThat(plan.rules().get(0).requiredKnowledgeIds()).containsExactly(11L, 12L);
-        assertThat(plan.rules().get(1).requiredKnowledgeIds()).containsExactly(21L);
-        assertThat(plan.candidates()).extracting(candidate -> candidate.questionId())
-                .containsExactly(1L, 3L);
-        assertThat(plan.candidates()).allSatisfy(candidate -> {
-            assertThat(candidate.courseId()).isEqualTo(7L);
-            assertThat(candidate.exposureCount()).isZero();
-            assertThat(candidate.knowledgeIds()).isNotEmpty();
+        when(paperTemplateRepository.findById(101L)).thenReturn(Optional.of(template));
+        when(questionCandidateService.buildPlan(template)).thenReturn(plan);
+        when(geneticPaperAssemblyService.generate(plan)).thenReturn(chromosome);
+        when(generatedPaperRepository.save(any(GeneratedPaper.class))).thenAnswer(invocation -> {
+            GeneratedPaper generatedPaper = invocation.getArgument(0);
+            generatedPaper.setId(501L);
+            return generatedPaper;
+        });
+        when(generatedPaperQuestionRepository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(paperGenerationLogRepository.save(any(PaperGenerationLog.class))).thenAnswer(invocation -> {
+            PaperGenerationLog log = invocation.getArgument(0);
+            log.setId(701L);
+            return log;
         });
 
-        verify(questionKnowledgeRepository).findByQuestionIdIn(List.of(1L, 2L, 4L, 5L, 3L));
+        GenerationSummaryResponse response = paperGenerationService.generate(new GeneratePaperRequest(
+                101L,
+                "teacher1",
+                40,
+                80));
+
+        assertThat(response.paperId()).isEqualTo(501L);
+        assertThat(response.templateId()).isEqualTo(101L);
+        assertThat(response.fitness()).isEqualByComparingTo("0.9234");
+        assertThat(response.generationCount()).isEqualTo(3);
+        assertThat(response.questionCount()).isEqualTo(2);
+        assertThat(response.status()).isEqualTo("GENERATED");
+
+        ArgumentCaptor<GeneratedPaper> paperCaptor = ArgumentCaptor.forClass(GeneratedPaper.class);
+        verify(generatedPaperRepository).save(paperCaptor.capture());
+        assertThat(paperCaptor.getValue().getTemplateId()).isEqualTo(101L);
+        assertThat(paperCaptor.getValue().getQuestionCount()).isEqualTo(2);
+        assertThat(paperCaptor.getValue().getStatus()).isEqualTo("GENERATED");
+
+        ArgumentCaptor<List<GeneratedPaperQuestion>> questionCaptor = ArgumentCaptor.forClass(List.class);
+        verify(generatedPaperQuestionRepository).saveAll(questionCaptor.capture());
+        assertThat(questionCaptor.getValue()).hasSize(2);
+        assertThat(questionCaptor.getValue()).extracting(GeneratedPaperQuestion::getQuestionId).containsExactly(10L, 11L);
+        assertThat(questionCaptor.getValue()).extracting(GeneratedPaperQuestion::getGeneratedPaperId).containsOnly(501L);
+
+        ArgumentCaptor<PaperGenerationLog> logCaptor = ArgumentCaptor.forClass(PaperGenerationLog.class);
+        verify(paperGenerationLogRepository).save(logCaptor.capture());
+        assertThat(logCaptor.getValue().getTemplateId()).isEqualTo(101L);
+        assertThat(logCaptor.getValue().getGeneratedPaperId()).isEqualTo(501L);
+        assertThat(logCaptor.getValue().getStatus()).isEqualTo("SUCCESS");
     }
 }

@@ -44,6 +44,26 @@ public class GeneratedPaper {
     protected GeneratedPaper() {
     }
 
+    public static GeneratedPaper create(Long templateId,
+                                        String generatedBy,
+                                        BigDecimal totalScore,
+                                        BigDecimal fitnessScore,
+                                        Integer generationCount,
+                                        Integer questionCount,
+                                        Integer durationMinutes,
+                                        String status) {
+        GeneratedPaper generatedPaper = new GeneratedPaper();
+        generatedPaper.setTemplateId(templateId);
+        generatedPaper.setGeneratedBy(generatedBy);
+        generatedPaper.setTotalScore(totalScore);
+        generatedPaper.setFitnessScore(fitnessScore);
+        generatedPaper.setGenerationCount(generationCount);
+        generatedPaper.setQuestionCount(questionCount);
+        generatedPaper.setDurationMinutes(durationMinutes);
+        generatedPaper.setStatus(status);
+        return generatedPaper;
+    }
+
     public Long getId() {
         return id;
     }

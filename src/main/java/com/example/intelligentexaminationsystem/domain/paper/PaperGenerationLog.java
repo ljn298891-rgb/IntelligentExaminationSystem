@@ -33,6 +33,20 @@ public class PaperGenerationLog {
     protected PaperGenerationLog() {
     }
 
+    public static PaperGenerationLog create(Long templateId,
+                                            Long generatedPaperId,
+                                            String generator,
+                                            String status,
+                                            String message) {
+        PaperGenerationLog paperGenerationLog = new PaperGenerationLog();
+        paperGenerationLog.setTemplateId(templateId);
+        paperGenerationLog.setGeneratedPaperId(generatedPaperId);
+        paperGenerationLog.setGenerator(generator);
+        paperGenerationLog.setStatus(status);
+        paperGenerationLog.setMessage(message);
+        return paperGenerationLog;
+    }
+
     public Long getId() {
         return id;
     }
