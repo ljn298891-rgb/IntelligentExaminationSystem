@@ -5,7 +5,6 @@ import com.example.intelligentexaminationsystem.question.dto.CreateKnowledgePoin
 import com.example.intelligentexaminationsystem.repository.question.KnowledgePointRepository;
 import org.springframework.stereotype.Service;
 
-import java.lang.reflect.Constructor;
 import java.util.List;
 
 @Service
@@ -18,12 +17,12 @@ public class KnowledgePointService {
     }
 
     public KnowledgePoint create(CreateKnowledgePointRequest request) {
-        KnowledgePoint knowledgePoint = newEntity();
-        knowledgePoint.setCourseId(request.courseId());
-        knowledgePoint.setParentId(request.parentId());
-        knowledgePoint.setCode(request.code());
-        knowledgePoint.setName(request.name());
-        knowledgePoint.setLevel(request.level());
+        KnowledgePoint knowledgePoint = KnowledgePoint.create(
+                request.courseId(),
+                request.parentId(),
+                request.code(),
+                request.name(),
+                request.level());
         return knowledgePointRepository.save(knowledgePoint);
     }
 
@@ -31,13 +30,4 @@ public class KnowledgePointService {
         return knowledgePointRepository.findByCourseId(courseId);
     }
 
-    private KnowledgePoint newEntity() {
-        try {
-            Constructor<KnowledgePoint> constructor = KnowledgePoint.class.getDeclaredConstructor();
-            constructor.setAccessible(true);
-            return constructor.newInstance();
-        } catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Failed to instantiate KnowledgePoint", exception);
-        }
-    }
 }

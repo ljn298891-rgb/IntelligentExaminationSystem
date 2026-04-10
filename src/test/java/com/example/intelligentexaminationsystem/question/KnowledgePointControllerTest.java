@@ -19,8 +19,6 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.lang.reflect.Constructor;
-
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -39,13 +37,8 @@ class KnowledgePointControllerTest {
 
     @Test
     void shouldCreateKnowledgePointSuccessfully() throws Exception {
-        KnowledgePoint knowledgePoint = newEntity();
+        KnowledgePoint knowledgePoint = KnowledgePoint.create(7L, 3L, "KP-001", "Binary Search", 2);
         knowledgePoint.setId(42L);
-        knowledgePoint.setCourseId(7L);
-        knowledgePoint.setParentId(3L);
-        knowledgePoint.setCode("KP-001");
-        knowledgePoint.setName("Binary Search");
-        knowledgePoint.setLevel(2);
 
         when(knowledgePointService.create(any(CreateKnowledgePointRequest.class))).thenReturn(knowledgePoint);
 
@@ -61,16 +54,6 @@ class KnowledgePointControllerTest {
                 .andExpect(jsonPath("$.data.code").value("KP-001"))
                 .andExpect(jsonPath("$.data.name").value("Binary Search"))
                 .andExpect(jsonPath("$.data.level").value(2));
-    }
-
-    private static KnowledgePoint newEntity() {
-        try {
-            Constructor<KnowledgePoint> constructor = KnowledgePoint.class.getDeclaredConstructor();
-            constructor.setAccessible(true);
-            return constructor.newInstance();
-        } catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Failed to instantiate KnowledgePoint", exception);
-        }
     }
 
     @TestConfiguration

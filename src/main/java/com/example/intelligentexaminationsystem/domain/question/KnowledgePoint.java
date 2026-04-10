@@ -33,6 +33,16 @@ public class KnowledgePoint {
     protected KnowledgePoint() {
     }
 
+    public static KnowledgePoint create(Long courseId, Long parentId, String code, String name, Integer level) {
+        KnowledgePoint knowledgePoint = new KnowledgePoint();
+        knowledgePoint.setCourseId(courseId);
+        knowledgePoint.setParentId(parentId);
+        knowledgePoint.setCode(code);
+        knowledgePoint.setName(name);
+        knowledgePoint.setLevel(level);
+        return knowledgePoint;
+    }
+
     public Long getId() {
         return id;
     }
