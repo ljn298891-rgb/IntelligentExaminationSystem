@@ -21,7 +21,7 @@ public class QuestionService {
                 request.courseId(),
                 request.type(),
                 request.stem(),
-                request.difficulty(),
+                request.difficulty().toPlainString(),
                 request.status(),
                 request.score(),
                 request.discrimination());

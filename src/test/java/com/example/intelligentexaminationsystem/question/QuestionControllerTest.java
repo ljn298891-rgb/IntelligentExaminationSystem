@@ -43,7 +43,7 @@ class QuestionControllerTest {
                 7L,
                 "single_choice",
                 "What is 1 + 1?",
-                "EASY",
+                "0.80",
                 "ACTIVE",
                 new BigDecimal("5.00"),
                 new BigDecimal("0.20")
@@ -52,16 +52,16 @@ class QuestionControllerTest {
         when(questionService.create(any(CreateQuestionRequest.class))).thenReturn(question);
 
         mockMvc.perform(post("/api/questions")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"courseId":7,"type":"single_choice","stem":"What is 1 + 1?","difficulty":"EASY","status":"ACTIVE","score":5.00,"discrimination":0.20}
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                                {"courseId":7,"type":"single_choice","stem":"What is 1 + 1?","difficulty":0.80,"score":5.00,"discrimination":0.20,"status":"ACTIVE","knowledgeIds":[11,12]}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.id").value(99))
                 .andExpect(jsonPath("$.data.courseId").value(7))
                 .andExpect(jsonPath("$.data.type").value("single_choice"))
                 .andExpect(jsonPath("$.data.stem").value("What is 1 + 1?"))
-                .andExpect(jsonPath("$.data.difficulty").value("EASY"))
+                .andExpect(jsonPath("$.data.difficulty").value("0.80"))
                 .andExpect(jsonPath("$.data.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.data.score").value(5.00))
                 .andExpect(jsonPath("$.data.discrimination").value(0.20));
