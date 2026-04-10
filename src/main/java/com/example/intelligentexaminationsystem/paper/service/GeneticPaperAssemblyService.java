@@ -39,25 +39,30 @@ public class GeneticPaperAssemblyService {
     }
 
     public PaperChromosome generate(PaperAssemblyPlan plan) {
+        return generate(plan, GenerationParameters.defaultParameters());
+    }
+
+    public PaperChromosome generate(PaperAssemblyPlan plan, GenerationParameters parameters) {
         if (plan.candidates().isEmpty() || plan.rules().isEmpty()) {
             FitnessBreakdown zeroFitness = zeroFitness();
             return new PaperChromosome(List.of(), zeroFitness, 0, false);
         }
 
+        GenerationParameters effectiveParameters = GenerationParameters.normalize(parameters);
         Random random = new Random(seedFor(plan));
         Map<Long, CandidateQuestionView> candidateById = plan.candidates().stream()
                 .collect(Collectors.toMap(CandidateQuestionView::questionId, Function.identity()));
 
-        List<PaperChromosome> population = initializePopulation(plan, random);
+        List<PaperChromosome> population = initializePopulation(plan, random, effectiveParameters.populationSize());
         PaperChromosome best = evaluateBest(population);
 
         int generation = 0;
-        while (generation < MAX_GENERATIONS && best.fitness().totalFitness().compareTo(TARGET_FITNESS) < 0) {
+        while (generation < effectiveParameters.maxGenerations() && best.fitness().totalFitness().compareTo(TARGET_FITNESS) < 0) {
             BigDecimal populationAverage = averageFitness(population);
             List<PaperChromosome> nextPopulation = new ArrayList<>();
             nextPopulation.addAll(elites(population));
 
-            while (nextPopulation.size() < POPULATION_SIZE) {
+            while (nextPopulation.size() < effectiveParameters.populationSize()) {
                 PaperChromosome parentA = tournamentSelect(population, random);
                 PaperChromosome parentB = tournamentSelect(population, random);
                 BigDecimal crossoverRate = adaptiveProbabilityService.crossoverRate(
@@ -88,12 +93,12 @@ public class GeneticPaperAssemblyService {
         return new PaperChromosome(best.questionIds(), best.fitness(), generation, best.repaired());
     }
 
-    private List<PaperChromosome> initializePopulation(PaperAssemblyPlan plan, Random random) {
+    private List<PaperChromosome> initializePopulation(PaperAssemblyPlan plan, Random random, int populationSize) {
         List<PaperChromosome> population = new ArrayList<>();
         Map<Long, CandidateQuestionView> candidateById = candidateIndex(plan);
         PaperChromosome seed = evaluate(repair(seedChromosome(plan, random, true), plan, candidateById), plan);
         population.add(seed);
-        while (population.size() < POPULATION_SIZE) {
+        while (population.size() < populationSize) {
             PaperChromosome chromosome = seedChromosome(plan, random, false);
             chromosome = repair(chromosome, plan, candidateById);
             chromosome = evaluate(chromosome, plan);
@@ -331,5 +336,21 @@ public class GeneticPaperAssemblyService {
                 BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP),
                 BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP),
                 BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP));
+    }
+
+    public record GenerationParameters(int populationSize, int maxGenerations) {
+
+        public static GenerationParameters defaultParameters() {
+            return new GenerationParameters(POPULATION_SIZE, MAX_GENERATIONS);
+        }
+
+        public static GenerationParameters normalize(GenerationParameters parameters) {
+            if (parameters == null) {
+                return defaultParameters();
+            }
+            return new GenerationParameters(
+                    Math.max(1, parameters.populationSize()),
+                    Math.max(1, parameters.maxGenerations()));
+        }
     }
 }

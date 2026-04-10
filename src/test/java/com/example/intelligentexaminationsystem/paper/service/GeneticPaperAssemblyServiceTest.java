@@ -110,13 +110,14 @@ class GeneticPaperAssemblyServiceTest {
                         candidate(6L, "SINGLE_CHOICE", new BigDecimal("5.00"), new BigDecimal("0.25"), new BigDecimal("0.63"), 5, List.of(11L))));
 
         Method initializePopulation = GeneticPaperAssemblyService.class
-                .getDeclaredMethod("initializePopulation", PaperAssemblyPlan.class, java.util.Random.class);
+                .getDeclaredMethod("initializePopulation", PaperAssemblyPlan.class, java.util.Random.class, int.class);
         initializePopulation.setAccessible(true);
 
         List<PaperChromosome> population = (List<PaperChromosome>) initializePopulation.invoke(
                 geneticPaperAssemblyService,
                 plan,
-                new java.util.Random(1234L));
+                new java.util.Random(1234L),
+                4);
 
         Set<List<Long>> distinctChromosomes = population.stream()
                 .map(PaperChromosome::questionIds)

@@ -54,7 +54,11 @@ public class PaperGenerationService {
         PaperTemplate template = paperTemplateRepository.findById(request.templateId())
                 .orElseThrow(() -> new NoSuchElementException("Paper template not found: " + request.templateId()));
         PaperAssemblyPlan plan = questionCandidateService.buildPlan(template);
-        PaperChromosome chromosome = geneticPaperAssemblyService.generate(plan);
+        PaperChromosome chromosome = geneticPaperAssemblyService.generate(
+                plan,
+                new GeneticPaperAssemblyService.GenerationParameters(
+                        request.populationSize(),
+                        request.maxGenerations()));
 
         GeneratedPaper savedPaper = generatedPaperRepository.save(buildGeneratedPaper(template, request, chromosome));
         generatedPaperQuestionRepository.saveAll(buildGeneratedPaperQuestions(savedPaper.getId(), plan, chromosome));

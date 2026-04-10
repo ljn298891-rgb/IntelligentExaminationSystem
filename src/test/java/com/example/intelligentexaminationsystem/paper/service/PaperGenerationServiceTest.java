@@ -92,7 +92,10 @@ class PaperGenerationServiceTest {
 
         when(paperTemplateRepository.findById(101L)).thenReturn(Optional.of(template));
         when(questionCandidateService.buildPlan(template)).thenReturn(plan);
-        when(geneticPaperAssemblyService.generate(plan)).thenReturn(chromosome);
+        when(geneticPaperAssemblyService.generate(
+                org.mockito.ArgumentMatchers.eq(plan),
+                org.mockito.ArgumentMatchers.any(GeneticPaperAssemblyService.GenerationParameters.class)))
+                .thenReturn(chromosome);
         when(generatedPaperRepository.save(any(GeneratedPaper.class))).thenAnswer(invocation -> {
             GeneratedPaper generatedPaper = invocation.getArgument(0);
             generatedPaper.setId(501L);
@@ -117,6 +120,12 @@ class PaperGenerationServiceTest {
         assertThat(response.generationCount()).isEqualTo(3);
         assertThat(response.questionCount()).isEqualTo(2);
         assertThat(response.status()).isEqualTo("GENERATED");
+
+        ArgumentCaptor<GeneticPaperAssemblyService.GenerationParameters> parameterCaptor =
+                ArgumentCaptor.forClass(GeneticPaperAssemblyService.GenerationParameters.class);
+        verify(geneticPaperAssemblyService).generate(org.mockito.ArgumentMatchers.eq(plan), parameterCaptor.capture());
+        assertThat(parameterCaptor.getValue().populationSize()).isEqualTo(40);
+        assertThat(parameterCaptor.getValue().maxGenerations()).isEqualTo(80);
 
         ArgumentCaptor<GeneratedPaper> paperCaptor = ArgumentCaptor.forClass(GeneratedPaper.class);
         verify(generatedPaperRepository).save(paperCaptor.capture());
