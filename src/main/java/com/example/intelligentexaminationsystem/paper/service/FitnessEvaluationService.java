@@ -8,7 +8,6 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -32,9 +31,12 @@ public class FitnessEvaluationService {
     public FitnessBreakdown evaluate(PaperChromosome chromosome, PaperAssemblyPlan plan) {
         Map<Long, CandidateQuestionView> candidateById = plan.candidates().stream()
                 .collect(Collectors.toMap(CandidateQuestionView::questionId, Function.identity()));
+        if (!isValidChromosome(chromosome, candidateById)) {
+            return zeroBreakdown();
+        }
+
         List<CandidateQuestionView> selectedQuestions = chromosome.questionIds().stream()
                 .map(candidateById::get)
-                .filter(java.util.Objects::nonNull)
                 .toList();
 
         BigDecimal structureScore = structureScore(selectedQuestions, plan);
@@ -70,6 +72,21 @@ public class FitnessEvaluationService {
     public BigDecimal difficultyScore(BigDecimal actualDifficulty, BigDecimal targetDifficulty) {
         BigDecimal difference = actualDifficulty.subtract(targetDifficulty).abs();
         return clamp(MAX_SCORE.subtract(difference));
+    }
+
+    private boolean isValidChromosome(PaperChromosome chromosome, Map<Long, CandidateQuestionView> candidateById) {
+        if (chromosome.questionIds().isEmpty()) {
+            return true;
+        }
+        if (chromosome.questionIds().stream().anyMatch(java.util.Objects::isNull)) {
+            return false;
+        }
+
+        Set<Long> uniqueQuestionIds = Set.copyOf(chromosome.questionIds());
+        if (uniqueQuestionIds.size() != chromosome.questionIds().size()) {
+            return false;
+        }
+        return candidateById.keySet().containsAll(uniqueQuestionIds);
     }
 
     private BigDecimal structureScore(List<CandidateQuestionView> selectedQuestions, PaperAssemblyPlan plan) {
@@ -131,6 +148,9 @@ public class FitnessEvaluationService {
     }
 
     private BigDecimal scoreDistributionScore(List<CandidateQuestionView> selectedQuestions, BigDecimal targetTotalScore) {
+        if (targetTotalScore == null || targetTotalScore.compareTo(BigDecimal.ZERO) <= 0) {
+            return scale(BigDecimal.ZERO);
+        }
         BigDecimal selectedTotalScore = selectedQuestions.stream()
                 .map(CandidateQuestionView::score)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -140,6 +160,9 @@ public class FitnessEvaluationService {
     }
 
     private BigDecimal durationScore(int selectedQuestionCount, Integer durationMinutes) {
+        if (durationMinutes == null || durationMinutes <= 0) {
+            return scale(BigDecimal.ZERO);
+        }
         BigDecimal estimatedMinutes = BigDecimal.valueOf(selectedQuestionCount).multiply(ESTIMATED_MINUTES_PER_QUESTION);
         BigDecimal differenceRatio = estimatedMinutes.subtract(BigDecimal.valueOf(durationMinutes)).abs()
                 .divide(BigDecimal.valueOf(durationMinutes), 4, RoundingMode.HALF_UP);
@@ -183,5 +206,17 @@ public class FitnessEvaluationService {
 
     private BigDecimal scale(BigDecimal value) {
         return value.setScale(4, RoundingMode.HALF_UP);
+    }
+
+    private FitnessBreakdown zeroBreakdown() {
+        return new FitnessBreakdown(
+                scale(BigDecimal.ZERO),
+                scale(BigDecimal.ZERO),
+                scale(BigDecimal.ZERO),
+                scale(BigDecimal.ZERO),
+                scale(BigDecimal.ZERO),
+                scale(BigDecimal.ZERO),
+                scale(BigDecimal.ZERO),
+                scale(BigDecimal.ZERO));
     }
 }
