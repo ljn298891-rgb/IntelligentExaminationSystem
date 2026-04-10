@@ -39,6 +39,9 @@ class AuthControllerTest {
                                 {"username":"teacher1","password":"123456"}
                                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.token").exists());
+                .andExpect(jsonPath("$.data.token").value("token-value"))
+                .andExpect(jsonPath("$.data.username").value("teacher1"))
+                .andExpect(jsonPath("$.data.role").value("teacher"))
+                .andExpect(jsonPath("$.data.userId").value(1));
     }
 }
