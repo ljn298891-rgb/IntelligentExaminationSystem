@@ -1,0 +1,287 @@
+package com.example.intelligentexaminationsystem.paper.service;
+
+import com.example.intelligentexaminationsystem.paper.model.CandidateQuestionView;
+import com.example.intelligentexaminationsystem.paper.model.FitnessBreakdown;
+import com.example.intelligentexaminationsystem.paper.model.PaperAssemblyPlan;
+import com.example.intelligentexaminationsystem.paper.model.PaperAssemblyPlan.RuleRequirement;
+import com.example.intelligentexaminationsystem.paper.model.PaperChromosome;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+@Service
+public class GeneticPaperAssemblyService {
+
+    private static final int POPULATION_SIZE = 24;
+    private static final int MAX_GENERATIONS = 80;
+    private static final int ELITE_COUNT = 2;
+    private static final BigDecimal TARGET_FITNESS = new BigDecimal("0.85");
+
+    private final FitnessEvaluationService fitnessEvaluationService;
+    private final AdaptiveProbabilityService adaptiveProbabilityService;
+
+    public GeneticPaperAssemblyService(FitnessEvaluationService fitnessEvaluationService,
+                                       AdaptiveProbabilityService adaptiveProbabilityService) {
+        this.fitnessEvaluationService = fitnessEvaluationService;
+        this.adaptiveProbabilityService = adaptiveProbabilityService;
+    }
+
+    public PaperChromosome generate(PaperAssemblyPlan plan) {
+        if (plan.candidates().isEmpty() || plan.rules().isEmpty()) {
+            FitnessBreakdown zeroFitness = zeroFitness();
+            return new PaperChromosome(List.of(), zeroFitness, 0, false);
+        }
+
+        Random random = new Random(seedFor(plan));
+        Map<Long, CandidateQuestionView> candidateById = plan.candidates().stream()
+                .collect(Collectors.toMap(CandidateQuestionView::questionId, Function.identity()));
+
+        List<PaperChromosome> population = initializePopulation(plan, random);
+        PaperChromosome best = evaluateBest(population, plan);
+
+        int generation = 0;
+        while (generation < MAX_GENERATIONS && best.fitness().totalFitness().compareTo(TARGET_FITNESS) < 0) {
+            BigDecimal populationAverage = averageFitness(population);
+            List<PaperChromosome> nextPopulation = new ArrayList<>();
+            nextPopulation.addAll(elites(population));
+
+            while (nextPopulation.size() < POPULATION_SIZE) {
+                PaperChromosome parentA = tournamentSelect(population, random);
+                PaperChromosome parentB = tournamentSelect(population, random);
+                BigDecimal crossoverRate = adaptiveProbabilityService.crossoverRate(
+                        parentA.fitness().totalFitness(),
+                        populationAverage);
+
+                PaperChromosome child = random.nextDouble() < crossoverRate.doubleValue()
+                        ? crossover(parentA, parentB, plan, random)
+                        : cloneChromosome(parentA);
+
+                BigDecimal mutationRate = adaptiveProbabilityService.mutationRate(
+                        child.fitness() == null ? BigDecimal.ZERO : child.fitness().totalFitness(),
+                        populationAverage);
+                child = mutate(child, plan, mutationRate, random);
+                child = repair(child, plan, candidateById);
+                child = evaluate(child, plan);
+                nextPopulation.add(child);
+            }
+
+            population = nextPopulation;
+            PaperChromosome currentBest = evaluateBest(population, plan);
+            if (currentBest.fitness().totalFitness().compareTo(best.fitness().totalFitness()) > 0) {
+                best = currentBest;
+            }
+            generation++;
+        }
+
+        return new PaperChromosome(best.questionIds(), best.fitness(), generation, best.repaired());
+    }
+
+    private List<PaperChromosome> initializePopulation(PaperAssemblyPlan plan, Random random) {
+        List<PaperChromosome> population = new ArrayList<>();
+        PaperChromosome seed = evaluate(repair(seedChromosome(plan, random), plan, candidateIndex(plan)), plan);
+        population.add(seed);
+        while (population.size() < POPULATION_SIZE) {
+            PaperChromosome chromosome = seedChromosome(plan, random);
+            chromosome = repair(chromosome, plan, candidateIndex(plan));
+            chromosome = evaluate(chromosome, plan);
+            population.add(chromosome);
+        }
+        return population;
+    }
+
+    private PaperChromosome seedChromosome(PaperAssemblyPlan plan, Random random) {
+        List<Long> questionIds = new ArrayList<>();
+        for (RuleRequirement rule : plan.rules()) {
+            List<CandidateQuestionView> candidatesForRule = candidatesForRule(plan, rule);
+            List<CandidateQuestionView> shuffled = new ArrayList<>(candidatesForRule);
+            shuffled.sort(Comparator.comparingDouble(candidate -> -heuristicScore(candidate, plan)));
+            int limit = Math.min(rule.questionCount(), shuffled.size());
+            for (int index = 0; index < limit; index++) {
+                questionIds.add(shuffled.get(index).questionId());
+            }
+        }
+        return new PaperChromosome(questionIds, null, 0, false);
+    }
+
+    private PaperChromosome crossover(PaperChromosome parentA, PaperChromosome parentB, PaperAssemblyPlan plan, Random random) {
+        List<Long> combined = new ArrayList<>();
+        Set<Long> questionIds = new LinkedHashSet<>();
+        List<Long> parentAIds = parentA.questionIds();
+        List<Long> parentBIds = parentB.questionIds();
+        int splitA = parentAIds.isEmpty() ? 0 : random.nextInt(parentAIds.size());
+        int splitB = parentBIds.isEmpty() ? 0 : random.nextInt(parentBIds.size());
+        questionIds.addAll(parentAIds.subList(0, splitA));
+        questionIds.addAll(parentBIds.subList(splitB, parentBIds.size()));
+        combined.addAll(questionIds);
+        return new PaperChromosome(combined, null, Math.max(parentA.generation(), parentB.generation()) + 1, true);
+    }
+
+    private PaperChromosome mutate(PaperChromosome chromosome, PaperAssemblyPlan plan, BigDecimal mutationRate, Random random) {
+        if (chromosome.questionIds().isEmpty() || random.nextDouble() >= mutationRate.doubleValue()) {
+            return chromosome;
+        }
+
+        List<Long> mutatedQuestionIds = new ArrayList<>(chromosome.questionIds());
+        int mutationCount = Math.max(1, (int) Math.round(mutationRate.doubleValue() * 3));
+        for (int index = 0; index < mutationCount; index++) {
+            if (mutatedQuestionIds.isEmpty()) {
+                break;
+            }
+            int replaceIndex = random.nextInt(mutatedQuestionIds.size());
+            Long currentQuestionId = mutatedQuestionIds.get(replaceIndex);
+            CandidateQuestionView current = candidateIndex(plan).get(currentQuestionId);
+            if (current == null) {
+                continue;
+            }
+            List<CandidateQuestionView> alternatives = candidatesForRule(plan, ruleFor(plan, current))
+                    .stream()
+                    .filter(candidate -> !mutatedQuestionIds.contains(candidate.questionId()))
+                    .sorted(Comparator.comparingDouble(candidate -> -heuristicScore(candidate, plan)))
+                    .toList();
+            if (!alternatives.isEmpty()) {
+                mutatedQuestionIds.set(replaceIndex, alternatives.get(0).questionId());
+            }
+        }
+        return new PaperChromosome(mutatedQuestionIds, null, chromosome.generation() + 1, true);
+    }
+
+    private PaperChromosome repair(PaperChromosome chromosome,
+                                   PaperAssemblyPlan plan,
+                                   Map<Long, CandidateQuestionView> candidateById) {
+        LinkedHashSet<Long> uniqueQuestionIds = new LinkedHashSet<>();
+        for (Long questionId : chromosome.questionIds()) {
+            if (questionId != null && candidateById.containsKey(questionId)) {
+                uniqueQuestionIds.add(questionId);
+            }
+        }
+
+        List<Long> repairedQuestionIds = new ArrayList<>(uniqueQuestionIds);
+        Set<Long> selectedQuestionIds = new HashSet<>(repairedQuestionIds);
+        Map<String, List<CandidateQuestionView>> candidatesByType = plan.candidates().stream()
+                .collect(Collectors.groupingBy(CandidateQuestionView::questionType));
+
+        for (RuleRequirement rule : plan.rules()) {
+            List<Long> idsForType = repairedQuestionIds.stream()
+                    .filter(questionId -> rule.questionType().equals(candidateById.get(questionId).questionType()))
+                    .toList();
+            int missingCount = rule.questionCount() - idsForType.size();
+            if (missingCount <= 0) {
+                continue;
+            }
+
+            List<CandidateQuestionView> fillCandidates = candidatesByType.getOrDefault(rule.questionType(), List.of()).stream()
+                    .filter(candidate -> !selectedQuestionIds.contains(candidate.questionId()))
+                    .sorted(Comparator.comparingDouble(candidate -> -heuristicScore(candidate, plan)))
+                    .toList();
+
+            for (int index = 0; index < Math.min(missingCount, fillCandidates.size()); index++) {
+                Long questionId = fillCandidates.get(index).questionId();
+                repairedQuestionIds.add(questionId);
+                selectedQuestionIds.add(questionId);
+            }
+        }
+
+        return new PaperChromosome(repairedQuestionIds, null, chromosome.generation(), true);
+    }
+
+    private PaperChromosome evaluate(PaperChromosome chromosome, PaperAssemblyPlan plan) {
+        FitnessBreakdown fitness = fitnessEvaluationService.evaluate(chromosome, plan);
+        return new PaperChromosome(chromosome.questionIds(), fitness, chromosome.generation(), chromosome.repaired());
+    }
+
+    private PaperChromosome cloneChromosome(PaperChromosome chromosome) {
+        return new PaperChromosome(new ArrayList<>(chromosome.questionIds()), chromosome.fitness(), chromosome.generation(), chromosome.repaired());
+    }
+
+    private List<PaperChromosome> elites(List<PaperChromosome> population) {
+        return population.stream()
+                .sorted(Comparator.comparing((PaperChromosome chromosome) -> chromosome.fitness().totalFitness()).reversed())
+                .limit(ELITE_COUNT)
+                .map(this::cloneChromosome)
+                .map(chromosome -> new PaperChromosome(chromosome.questionIds(), chromosome.fitness(), chromosome.generation(), chromosome.repaired()))
+                .toList();
+    }
+
+    private PaperChromosome tournamentSelect(List<PaperChromosome> population, Random random) {
+        PaperChromosome best = null;
+        for (int index = 0; index < 3; index++) {
+            PaperChromosome contender = population.get(random.nextInt(population.size()));
+            if (best == null || contender.fitness().totalFitness().compareTo(best.fitness().totalFitness()) > 0) {
+                best = contender;
+            }
+        }
+        return best;
+    }
+
+    private PaperChromosome evaluateBest(List<PaperChromosome> population, PaperAssemblyPlan plan) {
+        return population.stream()
+                .sorted(Comparator.comparing((PaperChromosome chromosome) -> chromosome.fitness().totalFitness()).reversed())
+                .findFirst()
+                .orElseGet(() -> new PaperChromosome(List.of(), zeroFitness(), 0, false));
+    }
+
+    private BigDecimal averageFitness(List<PaperChromosome> population) {
+        if (population.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal total = population.stream()
+                .map(chromosome -> chromosome.fitness().totalFitness())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return total.divide(BigDecimal.valueOf(population.size()), 4, RoundingMode.HALF_UP);
+    }
+
+    private Map<Long, CandidateQuestionView> candidateIndex(PaperAssemblyPlan plan) {
+        return plan.candidates().stream()
+                .collect(Collectors.toMap(CandidateQuestionView::questionId, Function.identity()));
+    }
+
+    private List<CandidateQuestionView> candidatesForRule(PaperAssemblyPlan plan, RuleRequirement rule) {
+        return plan.candidates().stream()
+                .filter(candidate -> rule.questionType().equals(candidate.questionType()))
+                .toList();
+    }
+
+    private RuleRequirement ruleFor(PaperAssemblyPlan plan, CandidateQuestionView candidate) {
+        return plan.rules().stream()
+                .filter(rule -> rule.questionType().equals(candidate.questionType()))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private double heuristicScore(CandidateQuestionView candidate, PaperAssemblyPlan plan) {
+        double difficultyCloseness = fitnessEvaluationService
+                .difficultyScore(candidate.difficulty(), plan.targetDifficulty())
+                .doubleValue();
+        double discrimination = candidate.discrimination() == null ? 0.0 : candidate.discrimination().doubleValue();
+        double exposurePenalty = 1.0 / (1.0 + Math.max(0, candidate.exposureCount()));
+        return (difficultyCloseness * 0.5) + (discrimination * 0.3) + (exposurePenalty * 0.2);
+    }
+
+    private long seedFor(PaperAssemblyPlan plan) {
+        return Objects.hash(plan.templateId(), plan.courseId(), plan.candidates().size(), plan.totalScore(), plan.durationMinutes());
+    }
+
+    private FitnessBreakdown zeroFitness() {
+        return new FitnessBreakdown(
+                BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP),
+                BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP),
+                BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP),
+                BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP),
+                BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP),
+                BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP),
+                BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP),
+                BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP));
+    }
+}
