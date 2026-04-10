@@ -12,7 +12,7 @@
 | Phase 1 | Foundation / Auth / Question Bank | Completed | Available | Backend foundation, authentication, question bank MVP completed |
 | Phase 2 | Intelligent Paper Generation | Completed | Available | Improved genetic algorithm and paper generation APIs completed |
 | Phase 3 | Online Examination | Completed | Available | Backend online-exam flow completed: publish, start, save, submit, score |
-| Phase 4 | Learner Profiling / Feedback / Recommendation | Not Started | Not Available | Will cover mastery analysis, weakness detection, recommendation |
+| Phase 4 | Learner Profiling / Feedback / Recommendation | Completed | Available | Learner analytics, persistent mastery snapshots, and adaptive recommendations completed |
 | Phase 5 | Frontend / Full-System Demo | Not Started | Not Available | Needed if the project should be demonstrated as a complete visible system |
 
 ---
@@ -51,6 +51,16 @@
 - Basic objective scoring for single-choice answers is implemented
 - Exam-record persistence is implemented
 
+### 2.4 Phase 4 Completed Work
+
+- Learner-analytics schema and persistence baseline are implemented
+- Learner profile latest snapshot persistence is implemented
+- Knowledge-point mastery accumulation and weak-point detection are implemented
+- Historical learner-analysis snapshots are implemented
+- Adaptive difficulty recommendation with question ID list persistence is implemented
+- Exam submission now triggers learner analytics synchronously
+- Analytics query APIs for profile, mastery, latest recommendations, and snapshot history are implemented
+
 ---
 
 ## 3. What Can Be Run Right Now
@@ -66,6 +76,8 @@
 - Exam-session start
 - Answer saving during exam
 - Exam submission and basic scoring
+- Learner profile and mastery analysis query
+- Weak-point based adaptive practice recommendation
 
 ### 3.2 Existing Backend Entry Points
 
@@ -76,12 +88,14 @@
 - Paper generation: `src/main/java/com/example/intelligentexaminationsystem/paper/controller/PaperGenerationController.java`
 - Exam publishing: `src/main/java/com/example/intelligentexaminationsystem/exam/controller/ExamController.java`
 - Exam session runtime: `src/main/java/com/example/intelligentexaminationsystem/exam/controller/ExamSessionController.java`
+- Learner analytics: `src/main/java/com/example/intelligentexaminationsystem/analytics/controller/LearnerProfileController.java`
 
 ### 3.3 Current Demo Level
 
 - The backend can already be started and tested
 - The current project can demonstrate core backend business APIs
 - The current project can now demonstrate a complete backend exam workflow from publishing an exam to starting, answering, submitting, and producing a basic score
+- The current project can now demonstrate post-submission learner profiling, knowledge mastery analysis, and difficulty-aware question recommendation
 - The current project does not yet provide a full frontend user interface
 
 ---
@@ -90,11 +104,9 @@
 
 ### 4.1 Phase 4 Profiling / Feedback / Recommendation
 
-- Learner-profile model based on answer records
-- Knowledge-point mastery analysis
-- Weak-knowledge-point identification
-- Personalized practice recommendation
-- Score-analysis and feedback API
+- Frontend visualization for analytics results
+- Richer recommendation algorithms beyond the first adaptive strategy
+- Subjective-question scoring and analytics expansion
 
 ### 4.2 Phase 5 Visible Full-System Demo
 
@@ -112,16 +124,16 @@
 - Core platform foundation: largely completed
 - Intelligent paper generation: completed first usable version
 - Online examination: completed first usable version
-- Feedback and recommendation: not started
+- Feedback and recommendation: completed first usable version
 
 ### 5.2 From a "Can I Show the Whole System?" Perspective
 
 - Backend-only demonstration: yes
-- Full intelligent examination system demonstration: not yet
+- Full intelligent examination system demonstration: backend complete, frontend not yet
 - Full visible product-style demonstration: not yet
 
 ---
 
 ## 6. Recommended Next Step
 
-The recommended next step is to continue into Phase 4 and build learner profiling, knowledge-point mastery analysis, and personalized feedback/recommendation. At this point, the project already has a usable backend exam workflow and should now move into its "intelligent analysis and feedback" stage.
+The recommended next step is to continue into Phase 5 and build the visible frontend demonstration layer for administrators and students. At this point, the project already has a complete backend closed loop covering authentication, question bank, paper generation, online examination, learner analytics, and adaptive recommendation.

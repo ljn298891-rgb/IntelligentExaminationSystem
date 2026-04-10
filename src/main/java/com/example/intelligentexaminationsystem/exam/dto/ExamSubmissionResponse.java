@@ -11,6 +11,7 @@ public record ExamSubmissionResponse(
         BigDecimal totalScore,
         BigDecimal objectiveScore,
         BigDecimal subjectiveScore,
-        LocalDateTime submittedAt
+        LocalDateTime submittedAt,
+        Long analysisSnapshotId
 ) {
 }

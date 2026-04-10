@@ -41,6 +41,10 @@ class RepositorySmokeTest {
         assertThat(applicationContext.containsBean("examSessionRepository")).isTrue();
         assertThat(applicationContext.containsBean("examAnswerRepository")).isTrue();
         assertThat(applicationContext.containsBean("examRecordRepository")).isTrue();
+        assertThat(applicationContext.containsBean("learnerProfileRepository")).isTrue();
+        assertThat(applicationContext.containsBean("learnerKnowledgeMasteryRepository")).isTrue();
+        assertThat(applicationContext.containsBean("learnerAnalysisSnapshotRepository")).isTrue();
+        assertThat(applicationContext.containsBean("learnerRecommendationRepository")).isTrue();
     }
 
     @Test
@@ -54,6 +58,10 @@ class RepositorySmokeTest {
         assertThat(jdbcTemplate.queryForObject("show tables like 'exam_session'", String.class)).isEqualTo("exam_session");
         assertThat(jdbcTemplate.queryForObject("show tables like 'exam_answer'", String.class)).isEqualTo("exam_answer");
         assertThat(jdbcTemplate.queryForObject("show tables like 'exam_record'", String.class)).isEqualTo("exam_record");
+        assertThat(jdbcTemplate.queryForObject("show tables like 'learner_profile'", String.class)).isEqualTo("learner_profile");
+        assertThat(jdbcTemplate.queryForObject("show tables like 'learner_knowledge_mastery'", String.class)).isEqualTo("learner_knowledge_mastery");
+        assertThat(jdbcTemplate.queryForObject("show tables like 'learner_analysis_snapshot'", String.class)).isEqualTo("learner_analysis_snapshot");
+        assertThat(jdbcTemplate.queryForObject("show tables like 'learner_recommendation'", String.class)).isEqualTo("learner_recommendation");
     }
 
     @DynamicPropertySource

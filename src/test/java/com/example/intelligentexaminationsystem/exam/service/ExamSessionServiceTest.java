@@ -3,6 +3,7 @@ package com.example.intelligentexaminationsystem.exam.service;
 import com.example.intelligentexaminationsystem.domain.exam.Exam;
 import com.example.intelligentexaminationsystem.domain.exam.ExamAnswer;
 import com.example.intelligentexaminationsystem.domain.exam.ExamSession;
+import com.example.intelligentexaminationsystem.analytics.service.LearnerAnalyticsService;
 import com.example.intelligentexaminationsystem.exam.dto.ExamSessionResponse;
 import com.example.intelligentexaminationsystem.exam.dto.SaveAnswerRequest;
 import com.example.intelligentexaminationsystem.exam.dto.ExamSubmissionResponse;
@@ -33,8 +34,16 @@ class ExamSessionServiceTest {
     private final ExamAnswerRepository examAnswerRepository = mock(ExamAnswerRepository.class);
     private final ExamRuntimeStateService examRuntimeStateService = mock(ExamRuntimeStateService.class);
     private final ExamScoringService examScoringService = mock(ExamScoringService.class);
+    private final LearnerAnalyticsService learnerAnalyticsService = mock(LearnerAnalyticsService.class);
     private final ExamSessionService examSessionService =
-            new ExamSessionService(examRepository, examSessionRepository, examAnswerRepository, examRuntimeStateService, examScoringService);
+            new ExamSessionService(
+                    examRepository,
+                    examSessionRepository,
+                    examAnswerRepository,
+                    examRuntimeStateService,
+                    examScoringService,
+                    learnerAnalyticsService
+            );
 
     @Test
     void shouldCreateExamSessionAndPersistRuntimeState() {
@@ -261,15 +270,18 @@ class ExamSessionServiceTest {
                 java.math.BigDecimal.valueOf(12.5),
                 java.math.BigDecimal.valueOf(12.5),
                 java.math.BigDecimal.ZERO,
-                LocalDateTime.parse("2026-04-20T10:45:00")
+                LocalDateTime.parse("2026-04-20T10:45:00"),
+                801L
         );
 
         when(examSessionRepository.findById(301L)).thenReturn(Optional.of(session));
         when(examScoringService.scoreAndPersist(session)).thenReturn(submissionResponse);
+        when(learnerAnalyticsService.analyzeAfterSubmission(301L)).thenReturn(801L);
 
         ExamSubmissionResponse response = examSessionService.submit(301L, new SubmitExamRequest());
 
         assertThat(response).isEqualTo(submissionResponse);
+        assertThat(response.analysisSnapshotId()).isEqualTo(801L);
 
         ArgumentCaptor<ExamSession> sessionCaptor = ArgumentCaptor.forClass(ExamSession.class);
         verify(examSessionRepository).save(sessionCaptor.capture());
@@ -284,6 +296,7 @@ class ExamSessionServiceTest {
                 true
         );
         verify(examScoringService).scoreAndPersist(session);
+        verify(learnerAnalyticsService).analyzeAfterSubmission(301L);
     }
 
     @Test
@@ -305,6 +318,7 @@ class ExamSessionServiceTest {
                 .hasMessage("Exam session is not active: 301");
 
         verify(examScoringService, never()).scoreAndPersist(any(ExamSession.class));
+        verify(learnerAnalyticsService, never()).analyzeAfterSubmission(any(Long.class));
     }
 
     private Integer expectedRemainingSeconds(LocalDateTime startedAt, LocalDateTime expectedEndAt) {

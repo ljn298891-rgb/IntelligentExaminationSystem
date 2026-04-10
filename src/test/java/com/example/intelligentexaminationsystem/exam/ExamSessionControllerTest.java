@@ -187,7 +187,8 @@ class ExamSessionControllerTest {
                         java.math.BigDecimal.valueOf(12.5),
                         java.math.BigDecimal.valueOf(12.5),
                         java.math.BigDecimal.ZERO,
-                        LocalDateTime.parse("2026-04-20T11:00:00")
+                        LocalDateTime.parse("2026-04-20T11:00:00"),
+                        801L
                 ));
 
         mockMvc.perform(post("/api/exam-sessions/301/submit")
@@ -203,7 +204,8 @@ class ExamSessionControllerTest {
                 .andExpect(jsonPath("$.data.totalScore").value(12.5))
                 .andExpect(jsonPath("$.data.objectiveScore").value(12.5))
                 .andExpect(jsonPath("$.data.subjectiveScore").value(0.0))
-                .andExpect(jsonPath("$.data.submittedAt").value("2026-04-20T11:00:00"));
+                .andExpect(jsonPath("$.data.submittedAt").value("2026-04-20T11:00:00"))
+                .andExpect(jsonPath("$.data.analysisSnapshotId").value(801));
     }
 
     @Test

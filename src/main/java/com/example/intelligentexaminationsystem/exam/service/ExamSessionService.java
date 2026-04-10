@@ -1,5 +1,6 @@
 package com.example.intelligentexaminationsystem.exam.service;
 
+import com.example.intelligentexaminationsystem.analytics.service.LearnerAnalyticsService;
 import com.example.intelligentexaminationsystem.domain.exam.Exam;
 import com.example.intelligentexaminationsystem.domain.exam.ExamAnswer;
 import com.example.intelligentexaminationsystem.domain.exam.ExamSession;
@@ -28,17 +29,20 @@ public class ExamSessionService {
     private final ExamAnswerRepository examAnswerRepository;
     private final ExamRuntimeStateService examRuntimeStateService;
     private final ExamScoringService examScoringService;
+    private final LearnerAnalyticsService learnerAnalyticsService;
 
     public ExamSessionService(ExamRepository examRepository,
                               ExamSessionRepository examSessionRepository,
                               ExamAnswerRepository examAnswerRepository,
                               ExamRuntimeStateService examRuntimeStateService,
-                              ExamScoringService examScoringService) {
+                              ExamScoringService examScoringService,
+                              LearnerAnalyticsService learnerAnalyticsService) {
         this.examRepository = examRepository;
         this.examSessionRepository = examSessionRepository;
         this.examAnswerRepository = examAnswerRepository;
         this.examRuntimeStateService = examRuntimeStateService;
         this.examScoringService = examScoringService;
+        this.learnerAnalyticsService = learnerAnalyticsService;
     }
 
     @Transactional
@@ -90,6 +94,7 @@ public class ExamSessionService {
         session.setStatus(response.status());
         session.setSubmittedAt(response.submittedAt());
         examSessionRepository.save(session);
+        Long analysisSnapshotId = learnerAnalyticsService.analyzeAfterSubmission(sessionId);
         examRuntimeStateService.saveSessionState(
                 sessionId,
                 response.status(),
@@ -97,7 +102,17 @@ public class ExamSessionService {
                 response.submittedAt(),
                 true
         );
-        return response;
+        return new ExamSubmissionResponse(
+                response.sessionId(),
+                response.examId(),
+                response.studentId(),
+                response.status(),
+                response.totalScore(),
+                response.objectiveScore(),
+                response.subjectiveScore(),
+                response.submittedAt(),
+                analysisSnapshotId
+        );
     }
 
     private ExamSession createSession(StartExamRequest request, Exam exam) {

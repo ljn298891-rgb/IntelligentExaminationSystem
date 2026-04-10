@@ -91,7 +91,8 @@ public class ExamScoringService {
                 totalScore,
                 objectiveScore,
                 subjectiveScore,
-                submittedAt
+                submittedAt,
+                null
         );
     }
 
