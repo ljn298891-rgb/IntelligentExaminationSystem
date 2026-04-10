@@ -45,6 +45,24 @@ public class Question {
     protected Question() {
     }
 
+    public static Question create(Long courseId,
+                                  String type,
+                                  String stem,
+                                  String difficulty,
+                                  String status,
+                                  BigDecimal score,
+                                  BigDecimal discrimination) {
+        Question question = new Question();
+        question.setCourseId(courseId);
+        question.setType(type);
+        question.setStem(stem);
+        question.setDifficulty(difficulty);
+        question.setStatus(status);
+        question.setScore(score);
+        question.setDiscrimination(discrimination);
+        return question;
+    }
+
     public Long getId() {
         return id;
     }
