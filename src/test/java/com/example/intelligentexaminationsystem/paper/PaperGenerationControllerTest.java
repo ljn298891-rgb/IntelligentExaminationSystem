@@ -24,6 +24,7 @@ import java.math.BigDecimal;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -68,6 +69,23 @@ class PaperGenerationControllerTest {
                 .andExpect(jsonPath("$.data.generationCount").value(3))
                 .andExpect(jsonPath("$.data.questionCount").value(12))
                 .andExpect(jsonPath("$.data.status").value("GENERATED"));
+    }
+
+    @Test
+    void shouldRejectNonPositiveGenerationParameters() throws Exception {
+        mockMvc.perform(post("/api/papers/generate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "templateId":101,
+                                  "generator":"teacher1",
+                                  "populationSize":0,
+                                  "maxGenerations":-1
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(paperGenerationService);
     }
 
     @TestConfiguration
