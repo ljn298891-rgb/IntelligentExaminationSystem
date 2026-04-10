@@ -49,7 +49,7 @@ public class GeneticPaperAssemblyService {
                 .collect(Collectors.toMap(CandidateQuestionView::questionId, Function.identity()));
 
         List<PaperChromosome> population = initializePopulation(plan, random);
-        PaperChromosome best = evaluateBest(population, plan);
+        PaperChromosome best = evaluateBest(population);
 
         int generation = 0;
         while (generation < MAX_GENERATIONS && best.fitness().totalFitness().compareTo(TARGET_FITNESS) < 0) {
@@ -78,7 +78,7 @@ public class GeneticPaperAssemblyService {
             }
 
             population = nextPopulation;
-            PaperChromosome currentBest = evaluateBest(population, plan);
+            PaperChromosome currentBest = evaluateBest(population);
             if (currentBest.fitness().totalFitness().compareTo(best.fitness().totalFitness()) > 0) {
                 best = currentBest;
             }
@@ -90,26 +90,35 @@ public class GeneticPaperAssemblyService {
 
     private List<PaperChromosome> initializePopulation(PaperAssemblyPlan plan, Random random) {
         List<PaperChromosome> population = new ArrayList<>();
-        PaperChromosome seed = evaluate(repair(seedChromosome(plan, random), plan, candidateIndex(plan)), plan);
+        Map<Long, CandidateQuestionView> candidateById = candidateIndex(plan);
+        PaperChromosome seed = evaluate(repair(seedChromosome(plan, random, true), plan, candidateById), plan);
         population.add(seed);
         while (population.size() < POPULATION_SIZE) {
-            PaperChromosome chromosome = seedChromosome(plan, random);
-            chromosome = repair(chromosome, plan, candidateIndex(plan));
+            PaperChromosome chromosome = seedChromosome(plan, random, false);
+            chromosome = repair(chromosome, plan, candidateById);
             chromosome = evaluate(chromosome, plan);
             population.add(chromosome);
         }
         return population;
     }
 
-    private PaperChromosome seedChromosome(PaperAssemblyPlan plan, Random random) {
+    private PaperChromosome seedChromosome(PaperAssemblyPlan plan, Random random, boolean greedy) {
         List<Long> questionIds = new ArrayList<>();
+        Set<Long> selectedQuestionIds = new HashSet<>();
         for (RuleRequirement rule : plan.rules()) {
-            List<CandidateQuestionView> candidatesForRule = candidatesForRule(plan, rule);
-            List<CandidateQuestionView> shuffled = new ArrayList<>(candidatesForRule);
-            shuffled.sort(Comparator.comparingDouble(candidate -> -heuristicScore(candidate, plan)));
-            int limit = Math.min(rule.questionCount(), shuffled.size());
-            for (int index = 0; index < limit; index++) {
-                questionIds.add(shuffled.get(index).questionId());
+            for (int index = 0; index < safeCount(rule.questionCount()); index++) {
+                List<CandidateQuestionView> candidatesForRule = eligibleCandidatesForRule(plan, rule, selectedQuestionIds);
+                if (candidatesForRule.isEmpty()) {
+                    continue;
+                }
+                CandidateQuestionView chosen = greedy
+                        ? candidatesForRule.stream()
+                        .sorted(Comparator.comparingDouble(candidate -> -heuristicScore(candidate, plan)))
+                        .findFirst()
+                        .orElse(candidatesForRule.get(0))
+                        : pickRandomCandidate(candidatesForRule, plan, random);
+                questionIds.add(chosen.questionId());
+                selectedQuestionIds.add(chosen.questionId());
             }
         }
         return new PaperChromosome(questionIds, null, 0, false);
@@ -140,14 +149,11 @@ public class GeneticPaperAssemblyService {
                 break;
             }
             int replaceIndex = random.nextInt(mutatedQuestionIds.size());
-            Long currentQuestionId = mutatedQuestionIds.get(replaceIndex);
-            CandidateQuestionView current = candidateIndex(plan).get(currentQuestionId);
-            if (current == null) {
-                continue;
-            }
-            List<CandidateQuestionView> alternatives = candidatesForRule(plan, ruleFor(plan, current))
+            RuleRequirement rule = ruleForPosition(plan, replaceIndex);
+            Set<Long> selectedQuestionIds = new HashSet<>(mutatedQuestionIds);
+            selectedQuestionIds.remove(mutatedQuestionIds.get(replaceIndex));
+            List<CandidateQuestionView> alternatives = eligibleCandidatesForRule(plan, rule, selectedQuestionIds)
                     .stream()
-                    .filter(candidate -> !mutatedQuestionIds.contains(candidate.questionId()))
                     .sorted(Comparator.comparingDouble(candidate -> -heuristicScore(candidate, plan)))
                     .toList();
             if (!alternatives.isEmpty()) {
@@ -160,36 +166,37 @@ public class GeneticPaperAssemblyService {
     private PaperChromosome repair(PaperChromosome chromosome,
                                    PaperAssemblyPlan plan,
                                    Map<Long, CandidateQuestionView> candidateById) {
-        LinkedHashSet<Long> uniqueQuestionIds = new LinkedHashSet<>();
-        for (Long questionId : chromosome.questionIds()) {
-            if (questionId != null && candidateById.containsKey(questionId)) {
-                uniqueQuestionIds.add(questionId);
-            }
-        }
-
-        List<Long> repairedQuestionIds = new ArrayList<>(uniqueQuestionIds);
-        Set<Long> selectedQuestionIds = new HashSet<>(repairedQuestionIds);
-        Map<String, List<CandidateQuestionView>> candidatesByType = plan.candidates().stream()
-                .collect(Collectors.groupingBy(CandidateQuestionView::questionType));
+        List<Long> sourceQuestionIds = new ArrayList<>(chromosome.questionIds());
+        List<Long> repairedQuestionIds = new ArrayList<>();
+        Set<Long> selectedQuestionIds = new LinkedHashSet<>();
+        int sourceIndex = 0;
 
         for (RuleRequirement rule : plan.rules()) {
-            List<Long> idsForType = repairedQuestionIds.stream()
-                    .filter(questionId -> rule.questionType().equals(candidateById.get(questionId).questionType()))
-                    .toList();
-            int missingCount = rule.questionCount() - idsForType.size();
-            if (missingCount <= 0) {
-                continue;
-            }
+            for (int slot = 0; slot < safeCount(rule.questionCount()); slot++) {
+                Long selectedQuestionId = sourceIndex < sourceQuestionIds.size() ? sourceQuestionIds.get(sourceIndex) : null;
+                sourceIndex++;
 
-            List<CandidateQuestionView> fillCandidates = candidatesByType.getOrDefault(rule.questionType(), List.of()).stream()
-                    .filter(candidate -> !selectedQuestionIds.contains(candidate.questionId()))
-                    .sorted(Comparator.comparingDouble(candidate -> -heuristicScore(candidate, plan)))
-                    .toList();
+                if (selectedQuestionId != null) {
+                    CandidateQuestionView candidate = candidateById.get(selectedQuestionId);
+                    boolean eligible = candidate != null
+                            && isEligibleForRule(candidate, rule)
+                            && !selectedQuestionIds.contains(selectedQuestionId);
+                    if (eligible) {
+                        repairedQuestionIds.add(selectedQuestionId);
+                        selectedQuestionIds.add(selectedQuestionId);
+                        continue;
+                    }
+                }
 
-            for (int index = 0; index < Math.min(missingCount, fillCandidates.size()); index++) {
-                Long questionId = fillCandidates.get(index).questionId();
-                repairedQuestionIds.add(questionId);
-                selectedQuestionIds.add(questionId);
+                List<CandidateQuestionView> fillCandidates = eligibleCandidatesForRule(plan, rule, selectedQuestionIds);
+                if (!fillCandidates.isEmpty()) {
+                    CandidateQuestionView replacement = fillCandidates.stream()
+                            .sorted(Comparator.comparingDouble(candidate -> -heuristicScore(candidate, plan)))
+                            .findFirst()
+                            .orElse(fillCandidates.get(0));
+                    repairedQuestionIds.add(replacement.questionId());
+                    selectedQuestionIds.add(replacement.questionId());
+                }
             }
         }
 
@@ -225,7 +232,7 @@ public class GeneticPaperAssemblyService {
         return best;
     }
 
-    private PaperChromosome evaluateBest(List<PaperChromosome> population, PaperAssemblyPlan plan) {
+    private PaperChromosome evaluateBest(List<PaperChromosome> population) {
         return population.stream()
                 .sorted(Comparator.comparing((PaperChromosome chromosome) -> chromosome.fitness().totalFitness()).reversed())
                 .findFirst()
@@ -249,15 +256,45 @@ public class GeneticPaperAssemblyService {
 
     private List<CandidateQuestionView> candidatesForRule(PaperAssemblyPlan plan, RuleRequirement rule) {
         return plan.candidates().stream()
-                .filter(candidate -> rule.questionType().equals(candidate.questionType()))
+                .filter(candidate -> isEligibleForRule(candidate, rule))
                 .toList();
     }
 
-    private RuleRequirement ruleFor(PaperAssemblyPlan plan, CandidateQuestionView candidate) {
-        return plan.rules().stream()
-                .filter(rule -> rule.questionType().equals(candidate.questionType()))
-                .findFirst()
-                .orElseThrow();
+    private List<CandidateQuestionView> eligibleCandidatesForRule(PaperAssemblyPlan plan,
+                                                                  RuleRequirement rule,
+                                                                  Set<Long> excludedQuestionIds) {
+        return plan.candidates().stream()
+                .filter(candidate -> isEligibleForRule(candidate, rule))
+                .filter(candidate -> !excludedQuestionIds.contains(candidate.questionId()))
+                .toList();
+    }
+
+    private boolean isEligibleForRule(CandidateQuestionView candidate, RuleRequirement rule) {
+        if (!rule.questionType().equals(candidate.questionType())) {
+            return false;
+        }
+        if (candidate.score() == null || rule.scorePerQuestion() == null) {
+            return false;
+        }
+        if (candidate.score().compareTo(rule.scorePerQuestion()) != 0) {
+            return false;
+        }
+        Set<Long> candidateKnowledgeIds = candidate.knowledgeIds() == null
+                ? Set.of()
+                : Set.copyOf(candidate.knowledgeIds());
+        return candidateKnowledgeIds.containsAll(rule.requiredKnowledgeIds());
+    }
+
+    private RuleRequirement ruleForPosition(PaperAssemblyPlan plan, int questionIndex) {
+        int currentIndex = 0;
+        for (RuleRequirement rule : plan.rules()) {
+            int count = safeCount(rule.questionCount());
+            if (questionIndex >= currentIndex && questionIndex < currentIndex + count) {
+                return rule;
+            }
+            currentIndex += count;
+        }
+        return plan.rules().get(plan.rules().size() - 1);
     }
 
     private double heuristicScore(CandidateQuestionView candidate, PaperAssemblyPlan plan) {
@@ -271,6 +308,17 @@ public class GeneticPaperAssemblyService {
 
     private long seedFor(PaperAssemblyPlan plan) {
         return Objects.hash(plan.templateId(), plan.courseId(), plan.candidates().size(), plan.totalScore(), plan.durationMinutes());
+    }
+
+    private int safeCount(Integer questionCount) {
+        return questionCount == null ? 0 : Math.max(0, questionCount);
+    }
+
+    private CandidateQuestionView pickRandomCandidate(List<CandidateQuestionView> candidates, PaperAssemblyPlan plan, Random random) {
+        List<CandidateQuestionView> rankedCandidates = new ArrayList<>(candidates);
+        rankedCandidates.sort(Comparator.comparingDouble(candidate -> -heuristicScore(candidate, plan)));
+        int topPoolSize = Math.min(3, rankedCandidates.size());
+        return rankedCandidates.get(random.nextInt(topPoolSize));
     }
 
     private FitnessBreakdown zeroFitness() {
