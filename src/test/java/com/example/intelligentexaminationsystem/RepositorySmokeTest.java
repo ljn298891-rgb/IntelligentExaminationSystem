@@ -3,7 +3,9 @@ package com.example.intelligentexaminationsystem;
 import com.example.intelligentexaminationsystem.repository.user.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -21,9 +23,29 @@ class RepositorySmokeTest {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private ApplicationContext applicationContext;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
     @Test
     void shouldCreateRepositoryBeans() {
         assertThat(userRepository).isNotNull();
+        assertThat(applicationContext.containsBean("paperTemplateRepository")).isTrue();
+        assertThat(applicationContext.containsBean("paperTemplateRuleRepository")).isTrue();
+        assertThat(applicationContext.containsBean("generatedPaperRepository")).isTrue();
+        assertThat(applicationContext.containsBean("generatedPaperQuestionRepository")).isTrue();
+        assertThat(applicationContext.containsBean("paperGenerationLogRepository")).isTrue();
+    }
+
+    @Test
+    void shouldCreatePaperGenerationTables() {
+        assertThat(jdbcTemplate.queryForObject("show tables like 'paper_template'", String.class)).isEqualTo("paper_template");
+        assertThat(jdbcTemplate.queryForObject("show tables like 'paper_template_rule'", String.class)).isEqualTo("paper_template_rule");
+        assertThat(jdbcTemplate.queryForObject("show tables like 'generated_paper'", String.class)).isEqualTo("generated_paper");
+        assertThat(jdbcTemplate.queryForObject("show tables like 'generated_paper_question'", String.class)).isEqualTo("generated_paper_question");
+        assertThat(jdbcTemplate.queryForObject("show tables like 'paper_generation_log'", String.class)).isEqualTo("paper_generation_log");
     }
 
     @DynamicPropertySource
