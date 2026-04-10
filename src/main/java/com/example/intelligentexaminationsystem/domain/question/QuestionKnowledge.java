@@ -8,6 +8,7 @@ import jakarta.persistence.Table;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Objects;
 
 @Entity
@@ -27,6 +28,14 @@ public class QuestionKnowledge {
     private BigDecimal weight;
 
     protected QuestionKnowledge() {
+    }
+
+    public static QuestionKnowledge create(Long questionId, Long knowledgeId, BigDecimal weight) {
+        QuestionKnowledge questionKnowledge = new QuestionKnowledge();
+        questionKnowledge.setQuestionId(questionId);
+        questionKnowledge.setKnowledgeId(knowledgeId);
+        questionKnowledge.setWeight(weight.setScale(2, RoundingMode.HALF_UP));
+        return questionKnowledge;
     }
 
     public Long getQuestionId() {

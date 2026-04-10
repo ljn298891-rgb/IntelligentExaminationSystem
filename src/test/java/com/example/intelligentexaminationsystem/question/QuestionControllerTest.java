@@ -22,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.math.BigDecimal;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -49,7 +50,16 @@ class QuestionControllerTest {
                 new BigDecimal("0.20")
         );
         question.setId(99L);
-        when(questionService.create(any(CreateQuestionRequest.class))).thenReturn(question);
+        when(questionService.create(argThat(request ->
+                request.courseId().equals(7L)
+                        && request.type().equals("single_choice")
+                        && request.stem().equals("What is 1 + 1?")
+                        && request.difficulty().compareTo(new BigDecimal("0.80")) == 0
+                        && request.score().compareTo(new BigDecimal("5.00")) == 0
+                        && request.discrimination().compareTo(new BigDecimal("0.20")) == 0
+                        && request.status().equals("ACTIVE")
+                        && request.knowledgeIds().equals(java.util.List.of(11L, 12L)))))
+                .thenReturn(question);
 
         mockMvc.perform(post("/api/questions")
                 .contentType(MediaType.APPLICATION_JSON)
