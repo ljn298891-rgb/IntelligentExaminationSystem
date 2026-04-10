@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/question/knowledge-points")
+@RequestMapping("/api/knowledge-points")
 public class KnowledgePointController {
 
     private final KnowledgePointService knowledgePointService;

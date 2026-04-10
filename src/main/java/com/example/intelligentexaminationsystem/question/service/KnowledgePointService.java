@@ -6,6 +6,7 @@ import com.example.intelligentexaminationsystem.repository.question.KnowledgePoi
 import org.springframework.stereotype.Service;
 
 import java.lang.reflect.Constructor;
+import java.util.List;
 
 @Service
 public class KnowledgePointService {
@@ -24,6 +25,10 @@ public class KnowledgePointService {
         knowledgePoint.setName(request.name());
         knowledgePoint.setLevel(request.level());
         return knowledgePointRepository.save(knowledgePoint);
+    }
+
+    public List<KnowledgePoint> listByCourse(Long courseId) {
+        return knowledgePointRepository.findByCourseId(courseId);
     }
 
     private KnowledgePoint newEntity() {

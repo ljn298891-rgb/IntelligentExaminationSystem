@@ -49,7 +49,7 @@ class KnowledgePointControllerTest {
 
         when(knowledgePointService.create(any(CreateKnowledgePointRequest.class))).thenReturn(knowledgePoint);
 
-        mockMvc.perform(post("/api/question/knowledge-points")
+        mockMvc.perform(post("/api/knowledge-points")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"courseId":7,"parentId":3,"code":"KP-001","name":"Binary Search","level":2}
