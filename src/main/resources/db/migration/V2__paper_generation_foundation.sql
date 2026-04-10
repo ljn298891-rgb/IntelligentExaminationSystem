@@ -45,6 +45,7 @@ CREATE TABLE `generated_paper_question` (
     `display_order` INT NOT NULL,
     `score` DECIMAL(10, 2) NOT NULL,
     PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_generated_paper_question_unique_question` (`generated_paper_id`, `question_id`),
     UNIQUE KEY `uk_generated_paper_question_order` (`generated_paper_id`, `display_order`),
     KEY `idx_generated_paper_question_generated_paper_id` (`generated_paper_id`),
     KEY `idx_generated_paper_question_question_id` (`question_id`),
