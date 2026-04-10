@@ -35,6 +35,20 @@ public class PaperTemplateRule {
     protected PaperTemplateRule() {
     }
 
+    public static PaperTemplateRule create(Long templateId,
+                                           String questionType,
+                                           Integer questionCount,
+                                           BigDecimal scorePerQuestion,
+                                           String requiredKnowledgeIds) {
+        PaperTemplateRule paperTemplateRule = new PaperTemplateRule();
+        paperTemplateRule.setTemplateId(templateId);
+        paperTemplateRule.setQuestionType(questionType);
+        paperTemplateRule.setQuestionCount(questionCount);
+        paperTemplateRule.setScorePerQuestion(scorePerQuestion);
+        paperTemplateRule.setRequiredKnowledgeIds(requiredKnowledgeIds);
+        return paperTemplateRule;
+    }
+
     public Long getId() {
         return id;
     }

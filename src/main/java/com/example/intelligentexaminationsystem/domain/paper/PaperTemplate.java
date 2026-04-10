@@ -38,6 +38,22 @@ public class PaperTemplate {
     protected PaperTemplate() {
     }
 
+    public static PaperTemplate create(String name,
+                                       Long courseId,
+                                       BigDecimal targetDifficulty,
+                                       BigDecimal totalScore,
+                                       Integer durationMinutes,
+                                       String status) {
+        PaperTemplate paperTemplate = new PaperTemplate();
+        paperTemplate.setName(name);
+        paperTemplate.setCourseId(courseId);
+        paperTemplate.setTargetDifficulty(targetDifficulty);
+        paperTemplate.setTotalScore(totalScore);
+        paperTemplate.setDurationMinutes(durationMinutes);
+        paperTemplate.setStatus(status);
+        return paperTemplate;
+    }
+
     public Long getId() {
         return id;
     }
