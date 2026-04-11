@@ -1,7 +1,9 @@
 package com.example.intelligentexaminationsystem.exam.service;
 
 import com.example.intelligentexaminationsystem.domain.exam.Exam;
+import com.example.intelligentexaminationsystem.domain.paper.GeneratedPaper;
 import com.example.intelligentexaminationsystem.exam.dto.CreateExamRequest;
+import com.example.intelligentexaminationsystem.exam.dto.ExamDetailResponse;
 import com.example.intelligentexaminationsystem.repository.exam.ExamRepository;
 import com.example.intelligentexaminationsystem.repository.paper.GeneratedPaperRepository;
 import org.springframework.stereotype.Service;
@@ -33,5 +35,19 @@ public class ExamService {
                 request.endTime(),
                 request.scoringStrategy());
         return examRepository.save(exam);
+    }
+
+    public ExamDetailResponse getDetail(Long examId) {
+        Exam exam = examRepository.findById(examId)
+                .orElseThrow(() -> new NoSuchElementException("Exam not found: " + examId));
+        GeneratedPaper generatedPaper = generatedPaperRepository.findById(exam.getGeneratedPaperId())
+                .orElseThrow(() -> new NoSuchElementException("Generated paper not found: " + exam.getGeneratedPaperId()));
+
+        return new ExamDetailResponse(
+                exam.getName(),
+                generatedPaper.getDurationMinutes(),
+                generatedPaper.getId(),
+                generatedPaper.getQuestionCount()
+        );
     }
 }

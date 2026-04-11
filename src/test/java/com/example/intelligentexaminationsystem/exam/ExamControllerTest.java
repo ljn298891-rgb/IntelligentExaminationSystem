@@ -3,6 +3,7 @@ package com.example.intelligentexaminationsystem.exam;
 import com.example.intelligentexaminationsystem.domain.exam.Exam;
 import com.example.intelligentexaminationsystem.exam.controller.ExamController;
 import com.example.intelligentexaminationsystem.exam.dto.CreateExamRequest;
+import com.example.intelligentexaminationsystem.exam.dto.ExamDetailResponse;
 import com.example.intelligentexaminationsystem.exam.service.ExamService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,9 +23,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDateTime;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.doThrow;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -115,6 +117,20 @@ class ExamControllerTest {
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message").value("Generated paper not found: 201"))
                 .andExpect(jsonPath("$.data").doesNotExist());
+    }
+
+    @Test
+    void shouldReturnExamDetailForStudentStartPage() throws Exception {
+        when(examService.getDetail(88L)).thenReturn(new ExamDetailResponse("Database Final Exam", 120, 201L, 12));
+
+        mockMvc.perform(get("/api/exams/88").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("OK"))
+                .andExpect(jsonPath("$.data.title").value("Database Final Exam"))
+                .andExpect(jsonPath("$.data.durationMinutes").value(120))
+                .andExpect(jsonPath("$.data.generatedPaperId").value(201))
+                .andExpect(jsonPath("$.data.questionCount").value(12));
     }
 
     @TestConfiguration
