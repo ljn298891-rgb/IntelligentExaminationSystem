@@ -34,6 +34,10 @@ export function normalizeRole(role: BackendRole | null | undefined) {
 }
 
 export function getLandingPathForRole(role: BackendRole | null | undefined) {
+  if (!role) {
+    return '/login';
+  }
+
   return normalizeRole(role) === 'student' ? '/student/dashboard' : '/admin/dashboard';
 }
 

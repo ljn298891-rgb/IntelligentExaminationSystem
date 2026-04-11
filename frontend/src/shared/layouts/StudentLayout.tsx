@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+import type { MouseEventHandler, ReactNode } from 'react';
+import { Outlet, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/useAuth';
 import { NavShell } from '../components/NavShell';
 
 interface StudentLayoutProps {
@@ -6,6 +8,16 @@ interface StudentLayoutProps {
 }
 
 export function StudentLayout({ children }: StudentLayoutProps) {
+  const content = children ?? <Outlet />;
+  const navigate = useNavigate();
+  const { signOut } = useAuth();
+
+  const handleLogout: MouseEventHandler<HTMLAnchorElement> = (event) => {
+    event.preventDefault();
+    signOut();
+    navigate('/login', { replace: true });
+  };
+
   return (
     <main className="app-shell">
       <section className="app-card">
@@ -15,14 +27,10 @@ export function StudentLayout({ children }: StudentLayoutProps) {
           badge="Student"
           navItems={[
             { label: 'Dashboard', href: '/student/dashboard' },
-            { label: 'Logout', href: '/login' }
+            { label: 'Logout', href: '/login', onClick: handleLogout }
           ]}
         >
-          {children ?? (
-            <p className="nav-shell__placeholder">
-              Student route shell is ready for Task 3 and beyond.
-            </p>
-          )}
+          {content}
         </NavShell>
       </section>
     </main>

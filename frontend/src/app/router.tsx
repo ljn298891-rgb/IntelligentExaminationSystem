@@ -1,115 +1,113 @@
-import { useEffect, useState } from 'react';
+import { Navigate, Outlet, useRoutes } from 'react-router-dom';
 import { getLandingPathForRole, normalizeRole } from '../shared/api/auth';
 import { useAuth } from '../shared/auth/useAuth';
 import { AuthLayout } from '../shared/layouts/AuthLayout';
 import { AdminLayout } from '../shared/layouts/AdminLayout';
 import { StudentLayout } from '../shared/layouts/StudentLayout';
 
-function useCurrentPathname() {
-  const [pathname, setPathname] = useState(() => window.location.pathname);
-
-  useEffect(() => {
-    const syncPathname = () => {
-      setPathname(window.location.pathname);
-    };
-
-    window.addEventListener('popstate', syncPathname);
-    return () => window.removeEventListener('popstate', syncPathname);
-  }, []);
-
-  const replacePathname = (nextPathname: string) => {
-    if (window.location.pathname === nextPathname) {
-      return;
-    }
-
-    window.history.replaceState({}, '', nextPathname);
-    setPathname(nextPathname);
-  };
-
-  return { pathname, replacePathname };
+function PlaceholderPage({ message }: { message: string }) {
+  return <p className="nav-shell__placeholder">{message}</p>;
 }
 
-function Redirect({ to }: { to: string }) {
-  const { replacePathname } = useCurrentPathname();
-
-  useEffect(() => {
-    replacePathname(to);
-  }, [replacePathname, to]);
-
-  return null;
+function LandingRedirect() {
+  const auth = useAuth();
+  return <Navigate replace to={auth.isAuthenticated ? auth.landingPath : '/login'} />;
 }
 
-function AdminDashboard() {
-  return (
-    <AdminLayout>
-      <p className="nav-shell__placeholder">Admin dashboard placeholder.</p>
-    </AdminLayout>
-  );
+function PublicOnlyRoute() {
+  const auth = useAuth();
+
+  if (auth.isAuthenticated) {
+    return <Navigate replace to={auth.landingPath} />;
+  }
+
+  return <Outlet />;
 }
 
-function StudentDashboard() {
-  return (
-    <StudentLayout>
-      <p className="nav-shell__placeholder">Student dashboard placeholder.</p>
-    </StudentLayout>
-  );
+function RequireRole({ role }: { role: 'admin' | 'student' }) {
+  const auth = useAuth();
+  const effectiveRole = normalizeRole(auth.role);
+
+  if (!auth.isAuthenticated) {
+    return <Navigate replace to="/login" />;
+  }
+
+  if (effectiveRole !== role) {
+    return <Navigate replace to={getLandingPathForRole(auth.role)} />;
+  }
+
+  return <Outlet />;
 }
 
-function LoginRoute() {
-  return <AuthLayout />;
+function UnknownRouteRedirect() {
+  const auth = useAuth();
+  return <Navigate replace to={auth.isAuthenticated ? auth.landingPath : '/login'} />;
 }
 
 export function AppRouter() {
-  const { pathname, replacePathname } = useCurrentPathname();
-  const auth = useAuth();
-  const landingPath = auth.landingPath;
-  const effectiveRole = normalizeRole(auth.role);
-
-  useEffect(() => {
-    if (pathname === '/') {
-      replacePathname(auth.isAuthenticated ? landingPath : '/login');
+  return useRoutes([
+    {
+      path: '/',
+      element: <LandingRedirect />
+    },
+    {
+      element: <PublicOnlyRoute />,
+      children: [
+        {
+          path: '/login',
+          element: <AuthLayout />
+        }
+      ]
+    },
+    {
+      path: '/admin',
+      element: <RequireRole role="admin" />,
+      children: [
+        {
+          element: <AdminLayout />,
+          children: [
+            {
+              index: true,
+              element: <Navigate replace to="dashboard" />
+            },
+            {
+              path: 'dashboard',
+              element: <PlaceholderPage message="Admin dashboard placeholder." />
+            },
+            {
+              path: '*',
+              element: <Navigate replace to="/admin/dashboard" />
+            }
+          ]
+        }
+      ]
+    },
+    {
+      path: '/student',
+      element: <RequireRole role="student" />,
+      children: [
+        {
+          element: <StudentLayout />,
+          children: [
+            {
+              index: true,
+              element: <Navigate replace to="dashboard" />
+            },
+            {
+              path: 'dashboard',
+              element: <PlaceholderPage message="Student dashboard placeholder." />
+            },
+            {
+              path: '*',
+              element: <Navigate replace to="/student/dashboard" />
+            }
+          ]
+        }
+      ]
+    },
+    {
+      path: '*',
+      element: <UnknownRouteRedirect />
     }
-  }, [auth.isAuthenticated, landingPath, pathname, replacePathname]);
-
-  if (pathname === '/') {
-    return null;
-  }
-
-  if (pathname === '/login') {
-    if (auth.isAuthenticated) {
-      return <Redirect to={landingPath} />;
-    }
-
-    return <LoginRoute />;
-  }
-
-  if (pathname.startsWith('/admin')) {
-    if (!auth.isAuthenticated) {
-      return <Redirect to="/login" />;
-    }
-
-    if (effectiveRole !== 'admin') {
-      return <Redirect to={getLandingPathForRole(auth.role)} />;
-    }
-
-    return <AdminDashboard />;
-  }
-
-  if (pathname.startsWith('/student')) {
-    if (!auth.isAuthenticated) {
-      return <Redirect to="/login" />;
-    }
-
-    if (effectiveRole !== 'student') {
-      return <Redirect to={getLandingPathForRole(auth.role)} />;
-    }
-
-    return <StudentDashboard />;
-  }
-
-  if (!auth.isAuthenticated) {
-    return <Redirect to="/login" />;
-  }
-
-  return <Redirect to={landingPath} />;
+  ]);
 }

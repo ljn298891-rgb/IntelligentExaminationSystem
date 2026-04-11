@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react';
+import type { MouseEventHandler, ReactNode } from 'react';
+import { NavLink } from 'react-router-dom';
 
 export interface NavItem {
   label: string;
   href: string;
+  onClick?: MouseEventHandler<HTMLAnchorElement>;
 }
 
 interface NavShellProps {
@@ -32,9 +34,14 @@ export function NavShell({
         {navItems.length > 0 ? (
           <nav aria-label={`${title} navigation`} className="nav-shell__nav">
             {navItems.map((item) => (
-              <a key={item.href} className="nav-shell__link" href={item.href}>
+              <NavLink
+                key={item.href}
+                className="nav-shell__link"
+                to={item.href}
+                onClick={item.onClick}
+              >
                 {item.label}
-              </a>
+              </NavLink>
             ))}
           </nav>
         ) : null}

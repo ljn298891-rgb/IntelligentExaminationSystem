@@ -1,18 +1,11 @@
-import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { BrowserRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { AUTH_STORAGE_KEY, type AuthSession, AuthProvider } from '../shared/auth/AuthProvider';
 import { AppRouter } from './router';
 
-// Vitest + React 19 needs this flag for act() to stay quiet.
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 const originalPathname = window.location.pathname;
-let root: Root | null = null;
-
-function setPathname(pathname: string) {
-  window.history.pushState({}, '', pathname);
-}
 
 function seedSession(session: AuthSession | null) {
   window.localStorage.removeItem(AUTH_STORAGE_KEY);
@@ -22,24 +15,16 @@ function seedSession(session: AuthSession | null) {
   }
 }
 
-async function renderRouter(pathname: string) {
-  const host = document.createElement('div');
-  document.body.appendChild(host);
-  root = createRoot(host);
+function renderRouter(pathname: string) {
+  window.history.pushState({}, '', pathname);
 
-  setPathname(pathname);
-
-  await act(async () => {
-    root?.render(
-      <AuthProvider>
+  render(
+    <AuthProvider>
+      <BrowserRouter>
         <AppRouter />
-      </AuthProvider>
-    );
-
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-
-  return host;
+      </BrowserRouter>
+    </AuthProvider>
+  );
 }
 
 beforeEach(() => {
@@ -47,25 +32,24 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  void act(() => {
-    root?.unmount();
-  });
-  root = null;
-  document.body.innerHTML = '';
   window.history.replaceState({}, '', originalPathname);
 });
 
-test('redirects unauthenticated users from protected routes to login', async () => {
-  await renderRouter('/admin/dashboard');
+test('redirects unauthenticated users from protected admin routes to login', async () => {
+  renderRouter('/admin/dashboard');
 
-  expect(window.location.pathname).toBe('/login');
+  await waitFor(() => {
+    expect(window.location.pathname).toBe('/login');
+  });
+
+  expect(screen.getByRole('heading', { name: 'Login workspace ready' })).toBeInTheDocument();
 });
 
 test.each([
-  ['admin', '/admin/dashboard'],
-  ['teacher', '/admin/dashboard'],
-  ['student', '/student/dashboard']
-] as const)('redirects %s users from / to their landing page', async (role, expectedPath) => {
+  ['admin', '/admin/dashboard', 'Admin console'],
+  ['teacher', '/admin/dashboard', 'Admin console'],
+  ['student', '/student/dashboard', 'Student portal']
+] as const)('redirects %s users from / to their landing page', async (role, expectedPath, heading) => {
   seedSession({
     token: 'token',
     userId: 1,
@@ -73,7 +57,49 @@ test.each([
     role
   });
 
-  await renderRouter('/');
+  renderRouter('/');
 
-  expect(window.location.pathname).toBe(expectedPath);
+  await waitFor(() => {
+    expect(window.location.pathname).toBe(expectedPath);
+  });
+
+  expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
+});
+
+test('redirects an authenticated student away from admin routes to the student landing page', async () => {
+  seedSession({
+    token: 'token',
+    userId: 7,
+    username: 'student',
+    role: 'student'
+  });
+
+  renderRouter('/admin/dashboard');
+
+  await waitFor(() => {
+    expect(window.location.pathname).toBe('/student/dashboard');
+  });
+
+  expect(screen.getByRole('heading', { name: 'Student portal' })).toBeInTheDocument();
+});
+
+test('logs an admin out from the shared shell and opens the public login route', async () => {
+  const user = userEvent.setup();
+
+  seedSession({
+    token: 'token',
+    userId: 3,
+    username: 'admin',
+    role: 'admin'
+  });
+
+  renderRouter('/admin/dashboard');
+
+  await user.click(screen.getByRole('link', { name: 'Logout' }));
+
+  await waitFor(() => {
+    expect(window.location.pathname).toBe('/login');
+  });
+
+  expect(screen.getByRole('heading', { name: 'Login workspace ready' })).toBeInTheDocument();
 });
