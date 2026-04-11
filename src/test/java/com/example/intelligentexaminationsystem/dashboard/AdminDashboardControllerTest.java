@@ -39,13 +39,11 @@ class AdminDashboardControllerTest {
     @Test
     void shouldReturnAdminDashboardSummary() throws Exception {
         when(adminDashboardService.getSummary()).thenReturn(new AdminDashboardSummaryResponse(
-                18L,
-                4L,
-                12L,
-                9L,
-                6L,
+                48L,
                 144L,
-                7L,
+                12L,
+                6L,
+                9L,
                 new AdminDashboardSummaryResponse.LearnerProfileSummary(
                         7L,
                         3,
@@ -61,13 +59,11 @@ class AdminDashboardControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.message").value("OK"))
-                .andExpect(jsonPath("$.data.userCount").value(18))
-                .andExpect(jsonPath("$.data.teacherCount").value(4))
-                .andExpect(jsonPath("$.data.studentCount").value(12))
-                .andExpect(jsonPath("$.data.examCount").value(9))
-                .andExpect(jsonPath("$.data.generatedPaperCount").value(6))
+                .andExpect(jsonPath("$.data.knowledgePointCount").value(48))
                 .andExpect(jsonPath("$.data.questionCount").value(144))
-                .andExpect(jsonPath("$.data.learnerProfileCount").value(7))
+                .andExpect(jsonPath("$.data.templateCount").value(12))
+                .andExpect(jsonPath("$.data.generatedPaperCount").value(6))
+                .andExpect(jsonPath("$.data.examCount").value(9))
                 .andExpect(jsonPath("$.data.latestLearnerProfile.studentId").value(7))
                 .andExpect(jsonPath("$.data.latestLearnerProfile.totalExamCount").value(3))
                 .andExpect(jsonPath("$.data.latestLearnerProfile.avgScore").value(78.50))

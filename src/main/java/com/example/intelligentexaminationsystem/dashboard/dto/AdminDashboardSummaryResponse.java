@@ -4,13 +4,11 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public record AdminDashboardSummaryResponse(
-        long userCount,
-        long teacherCount,
-        long studentCount,
-        long examCount,
-        long generatedPaperCount,
+        long knowledgePointCount,
         long questionCount,
-        long learnerProfileCount,
+        long templateCount,
+        long generatedPaperCount,
+        long examCount,
         LearnerProfileSummary latestLearnerProfile
 ) {
 
