@@ -1,4 +1,10 @@
 import { Navigate, Outlet, useRoutes } from 'react-router-dom';
+import { AdminDashboardPage } from '../features/admin/AdminDashboardPage';
+import { AdminExamPage } from '../features/admin/exams/AdminExamPage';
+import { PaperGenerationPage } from '../features/admin/generation/PaperGenerationPage';
+import { KnowledgePointPage } from '../features/admin/knowledge/KnowledgePointPage';
+import { QuestionPage } from '../features/admin/questions/QuestionPage';
+import { PaperTemplatePage } from '../features/admin/templates/PaperTemplatePage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { getLandingPathForRole, normalizeRole } from '../shared/api/auth';
 import { useAuth } from '../shared/auth/useAuth';
@@ -77,7 +83,27 @@ export function AppRouter() {
             },
             {
               path: 'dashboard',
-              element: <PlaceholderPage message="Admin dashboard placeholder." />
+              element: <AdminDashboardPage />
+            },
+            {
+              path: 'knowledge-points',
+              element: <KnowledgePointPage />
+            },
+            {
+              path: 'questions',
+              element: <QuestionPage />
+            },
+            {
+              path: 'paper-templates',
+              element: <PaperTemplatePage />
+            },
+            {
+              path: 'paper-generation',
+              element: <PaperGenerationPage />
+            },
+            {
+              path: 'exams',
+              element: <AdminExamPage />
             },
             {
               path: '*',

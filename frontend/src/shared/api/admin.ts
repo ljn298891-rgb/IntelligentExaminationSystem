@@ -22,7 +22,8 @@ export interface QuestionCreateRequest {
 export interface PaperTemplateRuleRequest {
   questionType: string;
   questionCount: number;
-  targetDifficulty: number;
+  scorePerQuestion: number;
+  requiredKnowledgeIds: number[];
 }
 
 export interface PaperTemplateCreateRequest {

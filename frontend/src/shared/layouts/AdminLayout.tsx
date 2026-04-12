@@ -27,6 +27,11 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           badge="Admin"
           navItems={[
             { label: 'Dashboard', href: '/admin/dashboard' },
+            { label: 'Knowledge', href: '/admin/knowledge-points' },
+            { label: 'Questions', href: '/admin/questions' },
+            { label: 'Templates', href: '/admin/paper-templates' },
+            { label: 'Generation', href: '/admin/paper-generation' },
+            { label: 'Exams', href: '/admin/exams' },
             { label: 'Logout', href: '/login', onClick: handleLogout }
           ]}
         >
