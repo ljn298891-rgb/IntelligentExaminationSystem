@@ -4,6 +4,7 @@ import com.example.intelligentexaminationsystem.domain.exam.Exam;
 import com.example.intelligentexaminationsystem.exam.controller.ExamController;
 import com.example.intelligentexaminationsystem.exam.dto.CreateExamRequest;
 import com.example.intelligentexaminationsystem.exam.dto.ExamDetailResponse;
+import com.example.intelligentexaminationsystem.exam.dto.ExamListItemResponse;
 import com.example.intelligentexaminationsystem.exam.service.ExamService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +31,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
 
 @WebMvcTest(ExamController.class)
 @Import(ExamControllerTest.TestSecurityConfig.class)
@@ -131,6 +134,29 @@ class ExamControllerTest {
                 .andExpect(jsonPath("$.data.durationMinutes").value(120))
                 .andExpect(jsonPath("$.data.generatedPaperId").value(201))
                 .andExpect(jsonPath("$.data.questionCount").value(12));
+    }
+
+    @Test
+    void shouldReturnPublishedExamListForStudentExamEntry() throws Exception {
+        when(examService.listPublished()).thenReturn(List.of(
+                new ExamListItemResponse(
+                        88L,
+                        "Database Final Exam",
+                        "PUBLISHED",
+                        LocalDateTime.parse("2026-04-20T09:00:00"),
+                        LocalDateTime.parse("2026-04-20T11:00:00"),
+                        120,
+                        12
+                )
+        ));
+
+        mockMvc.perform(get("/api/exams?status=PUBLISHED").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data[0].examId").value(88))
+                .andExpect(jsonPath("$.data[0].title").value("Database Final Exam"))
+                .andExpect(jsonPath("$.data[0].durationMinutes").value(120))
+                .andExpect(jsonPath("$.data[0].questionCount").value(12));
     }
 
     @TestConfiguration

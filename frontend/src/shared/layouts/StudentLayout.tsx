@@ -27,6 +27,7 @@ export function StudentLayout({ children }: StudentLayoutProps) {
           badge="Student"
           navItems={[
             { label: 'Dashboard', href: '/student/dashboard' },
+            { label: 'My exams', href: '/student/exams' },
             { label: 'Logout', href: '/login', onClick: handleLogout }
           ]}
         >

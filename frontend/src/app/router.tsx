@@ -6,6 +6,9 @@ import { KnowledgePointPage } from '../features/admin/knowledge/KnowledgePointPa
 import { QuestionPage } from '../features/admin/questions/QuestionPage';
 import { PaperTemplatePage } from '../features/admin/templates/PaperTemplatePage';
 import { LoginPage } from '../features/auth/LoginPage';
+import { StudentHomePage } from '../features/student/StudentHomePage';
+import { StudentExamListPage } from '../features/student/exams/StudentExamListPage';
+import { ExamStartPage } from '../features/student/exams/ExamStartPage';
 import { getLandingPathForRole, normalizeRole } from '../shared/api/auth';
 import { useAuth } from '../shared/auth/useAuth';
 import { AuthLayout } from '../shared/layouts/AuthLayout';
@@ -126,7 +129,15 @@ export function AppRouter() {
             },
             {
               path: 'dashboard',
-              element: <PlaceholderPage message="Student dashboard placeholder." />
+              element: <StudentHomePage />
+            },
+            {
+              path: 'exams',
+              element: <StudentExamListPage />
+            },
+            {
+              path: 'exams/:examId/start',
+              element: <ExamStartPage />
             },
             {
               path: '*',
