@@ -42,7 +42,8 @@ test('redirects unauthenticated users from protected admin routes to login', asy
     expect(window.location.pathname).toBe('/login');
   });
 
-  expect(screen.getByRole('heading', { name: 'Login workspace ready' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Intelligent Examination System' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
 });
 
 test.each([
@@ -101,5 +102,6 @@ test('logs an admin out from the shared shell and opens the public login route',
     expect(window.location.pathname).toBe('/login');
   });
 
-  expect(screen.getByRole('heading', { name: 'Login workspace ready' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Intelligent Examination System' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
 });

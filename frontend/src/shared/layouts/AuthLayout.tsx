@@ -6,21 +6,16 @@ interface AuthLayoutProps {
 }
 
 export function AuthLayout({ children }: AuthLayoutProps) {
-  const content = children ?? (
-    <>
-      <p>
-        Authentication flows and the sign-in screen will arrive in the next task. The
-        routing shell is already prepared for them.
-      </p>
-      <Outlet />
-    </>
-  );
+  const content = children ?? <Outlet />;
 
   return (
     <main className="app-shell">
       <section className="app-card auth-layout">
         <p className="eyebrow">Secure access</p>
-        <h1>Login workspace ready</h1>
+        <h1>Intelligent Examination System</h1>
+        <p style={{ marginBottom: '1.5rem' }}>
+          Enter the platform to manage question banks, publish exams, or continue your learning journey.
+        </p>
         {content}
       </section>
     </main>

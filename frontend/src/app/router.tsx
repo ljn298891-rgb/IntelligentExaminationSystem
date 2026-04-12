@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useRoutes } from 'react-router-dom';
+import { LoginPage } from '../features/auth/LoginPage';
 import { getLandingPathForRole, normalizeRole } from '../shared/api/auth';
 import { useAuth } from '../shared/auth/useAuth';
 import { AuthLayout } from '../shared/layouts/AuthLayout';
@@ -55,7 +56,11 @@ export function AppRouter() {
       children: [
         {
           path: '/login',
-          element: <AuthLayout />
+          element: (
+            <AuthLayout>
+              <LoginPage />
+            </AuthLayout>
+          )
         }
       ]
     },
