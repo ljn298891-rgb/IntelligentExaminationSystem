@@ -1,6 +1,6 @@
 # Intelligent Examination System Progress Overview
 
-> Last updated: 2026-04-10
+> Last updated: 2026-04-12
 > Purpose: Track what has been completed, what can already be demonstrated, and what is still pending after each phase.
 
 ---
@@ -13,7 +13,7 @@
 | Phase 2 | Intelligent Paper Generation | Completed | Available | Improved genetic algorithm and paper generation APIs completed |
 | Phase 3 | Online Examination | Completed | Available | Backend online-exam flow completed: publish, start, save, submit, score |
 | Phase 4 | Learner Profiling / Feedback / Recommendation | Completed | Available | Learner analytics, persistent mastery snapshots, and adaptive recommendations completed |
-| Phase 5 | Frontend / Full-System Demo | Not Started | Not Available | Needed if the project should be demonstrated as a complete visible system |
+| Phase 5 | Frontend / Full-System Demo | Completed | Available | Admin and student frontend flows are implemented on top of the existing backend |
 
 ---
 
@@ -61,6 +61,17 @@
 - Exam submission now triggers learner analytics synchronously
 - Analytics query APIs for profile, mastery, latest recommendations, and snapshot history are implemented
 
+### 2.5 Phase 5 Completed Work
+
+- Separate React + Vite frontend workspace is implemented
+- Role-based login flow for admin/teacher and student users is implemented
+- Admin workflow pages for dashboard, knowledge-point creation, question creation, paper-template creation, paper generation, and exam workflow entry are implemented
+- Student workflow pages for dashboard, exam list, exam start, exam session, answer save, submission, and result display are implemented
+- Student analytics pages for learner profile and recommendations are implemented
+- Admin analytics inspection page is implemented
+- Thin frontend-supporting backend query APIs for dashboard summaries, exam detail, session detail, and published exam list are implemented
+- Frontend component tests and route tests are implemented
+
 ---
 
 ## 3. What Can Be Run Right Now
@@ -78,6 +89,8 @@
 - Exam submission and basic scoring
 - Learner profile and mastery analysis query
 - Weak-point based adaptive practice recommendation
+- Visible admin-side frontend workflow
+- Visible student-side exam-taking and analytics workflow
 
 ### 3.2 Existing Backend Entry Points
 
@@ -96,7 +109,7 @@
 - The current project can demonstrate core backend business APIs
 - The current project can now demonstrate a complete backend exam workflow from publishing an exam to starting, answering, submitting, and producing a basic score
 - The current project can now demonstrate post-submission learner profiling, knowledge mastery analysis, and difficulty-aware question recommendation
-- The current project does not yet provide a full frontend user interface
+- The current project now provides a full visible frontend demonstration for both administrator and student roles
 
 ---
 
@@ -108,12 +121,12 @@
 - Richer recommendation algorithms beyond the first adaptive strategy
 - Subjective-question scoring and analytics expansion
 
-### 4.2 Phase 5 Visible Full-System Demo
+### 4.2 Remaining Enhancements Beyond Phase 5
 
-- Admin-side frontend pages
-- Student-side exam-taking pages
-- Analysis / feedback visualization pages
-- End-to-end demo flow polish
+- Richer admin management pages backed by additional list/edit APIs
+- More advanced analytics visualizations and charts
+- Better persistence-backed result reloading beyond the current session-storage bridge
+- Additional responsive and visual refinement for presentation polish
 
 ---
 
@@ -125,15 +138,16 @@
 - Intelligent paper generation: completed first usable version
 - Online examination: completed first usable version
 - Feedback and recommendation: completed first usable version
+- Frontend full-system demo: completed first usable version
 
 ### 5.2 From a "Can I Show the Whole System?" Perspective
 
 - Backend-only demonstration: yes
-- Full intelligent examination system demonstration: backend complete, frontend not yet
-- Full visible product-style demonstration: not yet
+- Full intelligent examination system demonstration: yes
+- Full visible product-style demonstration: yes, first usable version
 
 ---
 
 ## 6. Recommended Next Step
 
-The recommended next step is to continue into Phase 5 and build the visible frontend demonstration layer for administrators and students. At this point, the project already has a complete backend closed loop covering authentication, question bank, paper generation, online examination, learner analytics, and adaptive recommendation.
+The recommended next step is to focus on presentation polish, optional list/edit API expansion, and branch wrap-up. At this point, the project already has a complete visible full-system demo covering authentication, question bank, paper generation, online examination, learner analytics, adaptive recommendation, and role-based frontend workflows.
