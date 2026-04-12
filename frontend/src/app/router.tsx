@@ -6,6 +6,9 @@ import { KnowledgePointPage } from '../features/admin/knowledge/KnowledgePointPa
 import { QuestionPage } from '../features/admin/questions/QuestionPage';
 import { PaperTemplatePage } from '../features/admin/templates/PaperTemplatePage';
 import { LoginPage } from '../features/auth/LoginPage';
+import { AdminAnalyticsPage } from '../features/admin/analytics/AdminAnalyticsPage';
+import { StudentProfilePage } from '../features/student/analytics/StudentProfilePage';
+import { StudentRecommendationsPage } from '../features/student/analytics/StudentRecommendationsPage';
 import { StudentHomePage } from '../features/student/StudentHomePage';
 import { ExamResultPage } from '../features/student/exams/ExamResultPage';
 import { ExamSessionPage } from '../features/student/exams/ExamSessionPage';
@@ -111,6 +114,10 @@ export function AppRouter() {
               element: <AdminExamPage />
             },
             {
+              path: 'analytics',
+              element: <AdminAnalyticsPage />
+            },
+            {
               path: '*',
               element: <Navigate replace to="/admin/dashboard" />
             }
@@ -148,6 +155,14 @@ export function AppRouter() {
             {
               path: 'results/:sessionId',
               element: <ExamResultPage />
+            },
+            {
+              path: 'profile',
+              element: <StudentProfilePage />
+            },
+            {
+              path: 'recommendations',
+              element: <StudentRecommendationsPage />
             },
             {
               path: '*',

@@ -28,6 +28,8 @@ export function StudentLayout({ children }: StudentLayoutProps) {
           navItems={[
             { label: 'Dashboard', href: '/student/dashboard' },
             { label: 'My exams', href: '/student/exams' },
+            { label: 'Profile', href: '/student/profile' },
+            { label: 'Recommendations', href: '/student/recommendations' },
             { label: 'Logout', href: '/login', onClick: handleLogout }
           ]}
         >

@@ -32,6 +32,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             { label: 'Templates', href: '/admin/paper-templates' },
             { label: 'Generation', href: '/admin/paper-generation' },
             { label: 'Exams', href: '/admin/exams' },
+            { label: 'Analytics', href: '/admin/analytics' },
             { label: 'Logout', href: '/login', onClick: handleLogout }
           ]}
         >
