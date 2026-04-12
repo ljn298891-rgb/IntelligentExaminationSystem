@@ -2,6 +2,8 @@ package com.example.intelligentexaminationsystem.exam;
 
 import com.example.intelligentexaminationsystem.exam.controller.ExamSessionController;
 import com.example.intelligentexaminationsystem.exam.dto.ExamSessionResponse;
+import com.example.intelligentexaminationsystem.exam.dto.ExamSessionDetailResponse;
+import com.example.intelligentexaminationsystem.exam.dto.ExamSessionQuestionResponse;
 import com.example.intelligentexaminationsystem.exam.dto.ExamSubmissionResponse;
 import com.example.intelligentexaminationsystem.exam.dto.SaveAnswerRequest;
 import com.example.intelligentexaminationsystem.exam.dto.SubmitExamRequest;
@@ -23,6 +25,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
+import java.util.List;
 import java.util.NoSuchElementException;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -31,6 +35,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -174,6 +179,69 @@ class ExamSessionControllerTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message").value("Exam session is not active: 301"));
+    }
+
+    @Test
+    void shouldReturnSessionDetailForExamPage() throws Exception {
+        when(examSessionService.getDetail(301L)).thenReturn(new ExamSessionDetailResponse(
+                301L,
+                88L,
+                7L,
+                "Database Final Exam",
+                201L,
+                120,
+                2,
+                LocalDateTime.parse("2026-04-20T09:15:00"),
+                LocalDateTime.parse("2026-04-20T11:00:00"),
+                "IN_PROGRESS",
+                false,
+                5400,
+                List.of(new ExamSessionQuestionResponse(
+                        9001L,
+                        1,
+                        BigDecimal.valueOf(5),
+                        "SINGLE_CHOICE",
+                        "What is 2 + 2?",
+                        "EASY",
+                        "B",
+                        LocalDateTime.parse("2026-04-20T09:20:00"),
+                        List.of(
+                                new ExamSessionQuestionResponse.OptionResponse("A", "3"),
+                                new ExamSessionQuestionResponse.OptionResponse("B", "4")
+                        )
+                ))
+        ));
+
+        mockMvc.perform(get("/api/exam-sessions/301").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("OK"))
+                .andExpect(jsonPath("$.data.sessionId").value(301))
+                .andExpect(jsonPath("$.data.examId").value(88))
+                .andExpect(jsonPath("$.data.studentId").value(7))
+                .andExpect(jsonPath("$.data.examTitle").value("Database Final Exam"))
+                .andExpect(jsonPath("$.data.generatedPaperId").value(201))
+                .andExpect(jsonPath("$.data.durationMinutes").value(120))
+                .andExpect(jsonPath("$.data.questionCount").value(2))
+                .andExpect(jsonPath("$.data.startedAt").value("2026-04-20T09:15:00"))
+                .andExpect(jsonPath("$.data.expectedEndAt").value("2026-04-20T11:00:00"))
+                .andExpect(jsonPath("$.data.status").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$.data.submitLocked").value(false))
+                .andExpect(jsonPath("$.data.remainingSeconds").value(5400))
+                .andExpect(jsonPath("$.data.questions[0].questionId").value(9001))
+                .andExpect(jsonPath("$.data.questions[0].savedAnswer").value("B"))
+                .andExpect(jsonPath("$.data.questions[0].options[1].optionContent").value("4"));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenSessionDetailIsMissing() throws Exception {
+        doThrow(new NoSuchElementException("Exam session not found: 301"))
+                .when(examSessionService).getDetail(301L);
+
+        mockMvc.perform(get("/api/exam-sessions/301").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Exam session not found: 301"));
     }
 
     @Test

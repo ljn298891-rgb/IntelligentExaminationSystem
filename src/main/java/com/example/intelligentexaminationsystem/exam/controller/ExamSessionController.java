@@ -1,6 +1,7 @@
 package com.example.intelligentexaminationsystem.exam.controller;
 
 import com.example.intelligentexaminationsystem.common.api.ApiResponse;
+import com.example.intelligentexaminationsystem.exam.dto.ExamSessionDetailResponse;
 import com.example.intelligentexaminationsystem.exam.dto.ExamSessionResponse;
 import com.example.intelligentexaminationsystem.exam.dto.ExamSubmissionResponse;
 import com.example.intelligentexaminationsystem.exam.dto.SaveAnswerRequest;
@@ -11,6 +12,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -33,6 +35,11 @@ public class ExamSessionController {
     @PostMapping("/start")
     public ApiResponse<ExamSessionResponse> start(@Valid @RequestBody StartExamRequest request) {
         return ApiResponse.ok(examSessionService.start(request));
+    }
+
+    @GetMapping("/{sessionId}")
+    public ApiResponse<ExamSessionDetailResponse> getDetail(@PathVariable Long sessionId) {
+        return ApiResponse.ok(examSessionService.getDetail(sessionId));
     }
 
     @PostMapping("/{sessionId}/answers")
