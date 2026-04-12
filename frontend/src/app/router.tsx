@@ -7,6 +7,8 @@ import { QuestionPage } from '../features/admin/questions/QuestionPage';
 import { PaperTemplatePage } from '../features/admin/templates/PaperTemplatePage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { StudentHomePage } from '../features/student/StudentHomePage';
+import { ExamResultPage } from '../features/student/exams/ExamResultPage';
+import { ExamSessionPage } from '../features/student/exams/ExamSessionPage';
 import { StudentExamListPage } from '../features/student/exams/StudentExamListPage';
 import { ExamStartPage } from '../features/student/exams/ExamStartPage';
 import { getLandingPathForRole, normalizeRole } from '../shared/api/auth';
@@ -138,6 +140,14 @@ export function AppRouter() {
             {
               path: 'exams/:examId/start',
               element: <ExamStartPage />
+            },
+            {
+              path: 'sessions/:sessionId',
+              element: <ExamSessionPage />
+            },
+            {
+              path: 'results/:sessionId',
+              element: <ExamResultPage />
             },
             {
               path: '*',
