@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import { createQuestion } from '../../../shared/api/admin';
 
+const defaultOptions = [
+  { label: 'A', content: '', isCorrect: false },
+  { label: 'B', content: '', isCorrect: true },
+  { label: 'C', content: '', isCorrect: false },
+  { label: 'D', content: '', isCorrect: false }
+];
+
 export function QuestionPage() {
   const [form, setForm] = useState({
     courseId: '1',
@@ -12,9 +19,27 @@ export function QuestionPage() {
     status: 'PUBLISHED',
     knowledgeIds: '1'
   });
+  const [options, setOptions] = useState(defaultOptions);
   const [status, setStatus] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  function updateOption(index: number, content: string) {
+    setOptions((current) =>
+      current.map((option, optionIndex) =>
+        optionIndex === index ? { ...option, content } : option
+      )
+    );
+  }
+
+  function markCorrectOption(index: number) {
+    setOptions((current) =>
+      current.map((option, optionIndex) => ({
+        ...option,
+        isCorrect: optionIndex === index
+      }))
+    );
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,10 +59,19 @@ export function QuestionPage() {
         knowledgeIds: form.knowledgeIds
           .split(',')
           .map((value) => Number(value.trim()))
-          .filter((value) => !Number.isNaN(value))
+          .filter((value) => !Number.isNaN(value)),
+        options:
+          form.type === 'SINGLE_CHOICE'
+            ? options.map((option) => ({
+                label: option.label,
+                content: option.content.trim(),
+                isCorrect: option.isCorrect
+              }))
+            : undefined
       });
       setStatus(`Question created${typeof result.id === 'number' ? ` (#${result.id})` : ''}.`);
       setForm((current) => ({ ...current, stem: '' }));
+      setOptions(defaultOptions);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Failed to create question.');
     } finally {
@@ -96,6 +130,37 @@ export function QuestionPage() {
           <span>Stem</span>
           <textarea rows={6} value={form.stem} onChange={(e) => setForm({ ...form, stem: e.target.value })} required />
         </label>
+        {form.type === 'SINGLE_CHOICE' ? (
+          <div className="workspace-stack">
+            <div>
+              <p className="section-title">Answer options</p>
+              <p className="section-copy">Choose exactly one correct option for single-choice questions.</p>
+            </div>
+            <div className="form-grid">
+              {options.map((option, index) => (
+                <label className="form-field" key={option.label}>
+                  <span>{`Option ${option.label}`}</span>
+                  <input
+                    aria-label={`Option ${option.label}`}
+                    value={option.content}
+                    onChange={(e) => updateOption(index, e.target.value)}
+                    required
+                  />
+                  <label className="inline-option-toggle">
+                    <input
+                      type="radio"
+                      name="correct-option"
+                      checked={option.isCorrect}
+                      onChange={() => markCorrectOption(index)}
+                      aria-label={`Correct option ${option.label}`}
+                    />
+                    <span>{`Correct option ${option.label}`}</span>
+                  </label>
+                </label>
+              ))}
+            </div>
+          </div>
+        ) : null}
         {errorMessage ? <p role="alert" className="feedback feedback--error">{errorMessage}</p> : null}
         {status ? <p className="feedback feedback--success">{status}</p> : null}
         <button type="submit" className="primary-button" disabled={isSubmitting}>

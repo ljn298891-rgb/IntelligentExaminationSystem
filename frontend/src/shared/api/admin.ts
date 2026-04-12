@@ -17,6 +17,13 @@ export interface QuestionCreateRequest {
   discrimination: number;
   status: string;
   knowledgeIds: number[];
+  options?: QuestionOptionRequest[];
+}
+
+export interface QuestionOptionRequest {
+  label: string;
+  content: string;
+  isCorrect: boolean;
 }
 
 export interface PaperTemplateRuleRequest {

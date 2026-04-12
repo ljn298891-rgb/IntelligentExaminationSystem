@@ -85,7 +85,11 @@ test('createQuestion posts the payload to the question endpoint', async () => {
     score: 5,
     discrimination: 0.8,
     status: 'ACTIVE',
-    knowledgeIds: [1, 2]
+    knowledgeIds: [1, 2],
+    options: [
+      { label: 'A', content: '3', isCorrect: false },
+      { label: 'B', content: '4', isCorrect: true }
+    ]
   };
 
   apiRequestMock.mockResolvedValue({

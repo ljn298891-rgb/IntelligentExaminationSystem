@@ -31,6 +31,15 @@ public class QuestionOption {
     protected QuestionOption() {
     }
 
+    public static QuestionOption create(Long questionId, String optionLabel, String optionContent, Boolean correct) {
+        QuestionOption option = new QuestionOption();
+        option.setQuestionId(questionId);
+        option.setOptionLabel(optionLabel);
+        option.setOptionContent(optionContent);
+        option.setCorrect(correct);
+        return option;
+    }
+
     public Long getId() {
         return id;
     }

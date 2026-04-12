@@ -58,13 +58,18 @@ class QuestionControllerTest {
                         && request.score().compareTo(new BigDecimal("5.00")) == 0
                         && request.discrimination().compareTo(new BigDecimal("0.20")) == 0
                         && request.status().equals("ACTIVE")
-                        && request.knowledgeIds().equals(java.util.List.of(11L, 12L)))))
+                        && request.knowledgeIds().equals(java.util.List.of(11L, 12L))
+                        && request.options().equals(java.util.List.of(
+                        new CreateQuestionRequest.QuestionOptionRequest("A", "1", false),
+                        new CreateQuestionRequest.QuestionOptionRequest("B", "2", true),
+                        new CreateQuestionRequest.QuestionOptionRequest("C", "3", false),
+                        new CreateQuestionRequest.QuestionOptionRequest("D", "4", false))))))
                 .thenReturn(question);
 
         mockMvc.perform(post("/api/questions")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                                {"courseId":7,"type":"single_choice","stem":"What is 1 + 1?","difficulty":0.80,"score":5.00,"discrimination":0.20,"status":"ACTIVE","knowledgeIds":[11,12]}
+                                {"courseId":7,"type":"single_choice","stem":"What is 1 + 1?","difficulty":0.80,"score":5.00,"discrimination":0.20,"status":"ACTIVE","knowledgeIds":[11,12],"options":[{"label":"A","content":"1","isCorrect":false},{"label":"B","content":"2","isCorrect":true},{"label":"C","content":"3","isCorrect":false},{"label":"D","content":"4","isCorrect":false}]}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.id").value(99))
